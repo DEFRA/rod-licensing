@@ -15,6 +15,7 @@ import name from '../pages/contact/name/route.js'
 import addressLookup from '../pages/contact/address/lookup/route.js'
 import addressSelect from '../pages/contact/address/select/route.js'
 import addressEntry from '../pages/contact/address/entry/route.js'
+import existingLicenceDetails from '../pages/contact/existing-licence-details/route.js'
 import hasLicence from '../pages/contact/has-licence/route.js'
 import licenceFulfilment from '../pages/contact/digital-licence/licence-fulfilment/route.js'
 import licenceConfirmationMethod from '../pages/contact/digital-licence/licence-confirmation-method/route.js'
@@ -65,6 +66,7 @@ const routes = [
   ...addressLookup,
   ...addressSelect,
   ...addressEntry,
+  ...existingLicenceDetails,
   ...hasLicence,
   ...licenceFulfilment,
   ...licenceConfirmationMethod,
