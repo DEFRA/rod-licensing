@@ -12,6 +12,7 @@ import {
   ADDRESS_SELECT,
   ADDRESS_ENTRY,
   HAS_LICENCE,
+  EXISTING_LICENCE_DETAILS,
   LICENCE_FULFILMENT,
   LICENCE_CONFIRMATION_METHOD,
   CHECK_CONFIRMATION_CONTACT,
@@ -226,6 +227,10 @@ export default [
       [CommonResults.SUMMARY]: { page: CONTACT_SUMMARY }
     },
     backLink: ADDRESS_LOOKUP.uri
+  },
+  {
+    current: EXISTING_LICENCE_DETAILS,
+    backLink: HAS_LICENCE.uri
   },
   {
     current: LICENCE_FULFILMENT,
