@@ -1,4 +1,4 @@
-import { HAS_LICENCE, LICENCE_FULFILMENT, EXISTING_LICENCE_DETAILS } from '../../../uri.js'
+import { HAS_LICENCE, LICENCE_FULFILMENT, EXISTING_LICENCE_BASE } from '../../../uri.js'
 import pageRoute from '../../../routes/page-route.js'
 import { nextPage } from '../../../routes/next-page.js'
 import GetDataRedirect from '../../../handlers/get-data-redirect.js'
