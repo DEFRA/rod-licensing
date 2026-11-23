@@ -16,7 +16,25 @@ const getAgeConcessionText = (permission, catalog) => {
 }
 
 export const getData = async request => {
-  const [permission] = (await request.cache().helpers.existingPermissions.get()).permissions
+  const referenceNumber = request.params?.referenceNumber
+  const permissions = (await request.cache().helpers.existingPermissions.get()).permissions
+  const permission = referenceNumber
+    ? permissions.find((p) => p.referenceNumber === referenceNumber)
+    : permissions[0]
+  if (!permission) {
+    // redirect ??
+    return ({
+        permission,
+        startTimeString: '',
+        endTimeString: '',
+        disabled: '',
+        ageConcession: '',
+        ageConcessionText: '',
+        licenceTypeStr: '',
+        licenceSummaryRows: []
+    })
+  }
+  console.log( 'Licence Details:', permission)
   const startTimeString = displayStartTime(request, permission)
   const endTimeString = displayEndTime(request, permission)
   const catalog = request.i18n.getCatalog()
