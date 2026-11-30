@@ -1,4 +1,4 @@
-// import { createCache } from 'cache-manager'
+import { createCache } from 'cache-manager'
 
 jest.mock('cache-manager', () => ({
   createCache: jest.fn(() => ({
@@ -8,7 +8,6 @@ jest.mock('cache-manager', () => ({
   }))
 }))
 jest.mock('keyv', () => jest.fn(() => jest.fn()))
-// jest.mock('@keyv/redis', () => jest.fn(() => jest.fn()))
 jest.mock('@keyv/redis', () => {
   return jest.fn().mockImplementation(() => {})
 })
@@ -22,48 +21,47 @@ describe('storm-padlock-cache', () => {
     process.env.REDIS_PORT = '1234'
   })
 
-  // TODO: Refactor how cache instantiation is tested
-  // es-lint does not like using 'new' just to test what else is called
-  // so these three tests are commented out for reference for now
+  it('instantiates the cache', done => {
+    jest.isolateModules(async () => {
+      const { StormPadlockCache } = require('../storm-padlock-cache.js')
 
-  // it('instantiates the cache', done => {
-  //   jest.isolateModules(async () => {
-  //     const { StormPadlockCache } = require('../storm-padlock-cache.js')
+      // eslint-disable-next-line no-new
+      new StormPadlockCache()
 
-  //     new StormPadlockCache()
+      expect(createCache).toHaveBeenCalledWith({
+        stores: expect.any(Array)
+      })
+      done()
+    })
+  })
 
-  //     expect(createCache).toHaveBeenCalledWith({
-  //       stores: expect.any(Array)
-  //     })
-  //     done()
-  //   })
-  // })
+  it('calls Keyv with the correct values during instantiation', done => {
+    jest.isolateModules(async () => {
+      const { StormPadlockCache } = require('../storm-padlock-cache.js')
+      const Keyv = require('keyv')
 
-  // it('calls Keyv with the correct values during instantiation', done => {
-  //   jest.isolateModules(async () => {
-  //     const { StormPadlockCache } = require('../storm-padlock-cache.js')
-  //     const Keyv = require('keyv')
+      // eslint-disable-next-line no-new
+      new StormPadlockCache()
 
-  //     new StormPadlockCache()
+      expect(Keyv).toHaveBeenCalledWith({
+        store: expect.any(Object)
+      })
+      done()
+    })
+  })
 
-  //     expect(Keyv).toHaveBeenCalledWith({
-  //       store: expect.any(Object)
-  //     })
-  //     done()
-  //   })
-  // })
+  it('calls KeyvRedis with the correct values during instantiation', done => {
+    jest.isolateModules(async () => {
+      const { StormPadlockCache } = require('../storm-padlock-cache.js')
+      const KeyvRedis = require('@keyv/redis')
 
-  // it('calls KeyvRedis with the correct values during instantiation', done => {
-  //   jest.isolateModules(async () => {
-  //     const { StormPadlockCache } = require('../storm-padlock-cache.js')
-  //     const KeyvRedis = require('@keyv/redis')
+      // eslint-disable-next-line no-new
+      new StormPadlockCache()
 
-  //     new StormPadlockCache()
-
-  //     expect(KeyvRedis).toHaveBeenCalledWith(process.env.TODO_SORT_OUT_REDIS_URI)
-  //     done()
-  //   })
-  // })
+      expect(KeyvRedis).toHaveBeenCalledWith(process.env.TODO_SORT_OUT_REDIS_URI)
+      done()
+    })
+  })
 
   it('returns the cached token when getCachedToken() is called', done => {
     jest.isolateModules(async () => {
