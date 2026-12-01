@@ -16,7 +16,13 @@ jest.mock('../storm-padlock-cache.js', () => {
 describe('storm-padlock-service', () => {
   describe('getBearerToken', () => {
     const mockFetchSuccessResponse = (accessToken = 'foo', expiresIn = 1000) => {
-      globalThis.fetch = jest.fn().mockResolvedValueOnce({ ok: true, json: () => ({ accessToken, expiresIn }) })
+      globalThis.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        json: () => ({
+          access_token: accessToken,
+          expires_in: expiresIn
+        })
+      })
     }
 
     const mockFetchErrorResponse = error => {

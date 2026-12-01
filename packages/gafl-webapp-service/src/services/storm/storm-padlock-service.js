@@ -1,4 +1,4 @@
-import { StormPadlockCache } from './storm-padlock-cache'
+import { StormPadlockCache } from './storm-padlock-cache.js'
 
 const STORM_PADLOCK_API_TIMEOUT_MS_DEFAULT = 20000
 
@@ -34,8 +34,9 @@ const retrieveAndCacheToken = async cache => {
   }
 
   if (response.ok) {
-    const token = response.json().accessToken
-    const timeout = response.json().expiresIn
+    const resBody = await response.json()
+    const token = resBody.access_token
+    const timeout = resBody.expires_in
     await cache.setCachedToken(token, timeout)
     return token
   } else {
