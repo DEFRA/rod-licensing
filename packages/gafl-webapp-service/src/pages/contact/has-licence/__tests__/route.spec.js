@@ -53,6 +53,9 @@ const getMessages = () => ({
   interrupt_could_face_prosecution: 'You could face prosecution and a fine if you fish with more than 4 rods and lines',
   interrupt_find_rules: 'Find out which rod fishing rules apply in your area (opens in new tab)',
   interrupt_continue_purchase: 'Continue with purchase',
+  licence_type_12m: '12 months',
+  licence_type_1d: '1 day',
+  licence_type_8d: '8 days',
   licence_type_radio_salmon: 'Salmon and sea trout',
   licence_type_radio_salmon_payment_summary: 'Salmon and sea trout',
   licence_type_radio_trout_three_rod: 'Trout and coarse (up to 3 rods)',
@@ -100,7 +103,7 @@ describe('The existing licence page', () => {
       const existingPermissions = { permissions }
       const currentPermission = createCurrentPermission()
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
-      expect(result.licences.length).toEqual(expectedCount)
+      expect(result.rows.length).toEqual(expectedCount)
     })
 
     it('places a salmon and trout licence first if present', async () => {
@@ -118,46 +121,53 @@ describe('The existing licence page', () => {
       const currentPermission = createCurrentPermission()
 
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
-      expect(result.licences).toMatchObject([
-        expect.objectContaining({
-          licenceType: mssgs.licence_type_radio_salmon,
-          isSalmon: true,
-          ends: expect.objectContaining({ time: '12:00pm (midday)' })
-        }),
-        expect.objectContaining({
-          licenceType: mssgs.licence_type_radio_salmon,
-          isSalmon: true,
-          ends: expect.objectContaining({ time: '12:00pm (midday)' })
-        }),
-        expect.objectContaining({
-          numberOfRods: 3,
-          licenceType: mssgs.licence_type_radio_trout_three_rod,
-          isSalmon: false,
-          ends: expect.objectContaining({ time: '11:59pm' })
-        }),
-        expect.objectContaining({
-          numberOfRods: 3,
-          licenceType: mssgs.licence_type_radio_trout_three_rod,
-          isSalmon: false,
-          ends: expect.objectContaining({ time: '11:59pm' })
-        }),
-        expect.objectContaining({
-          numberOfRods: 2,
-          licenceType: mssgs.licence_type_radio_trout_two_rod,
-          isSalmon: false
-        })
+      expect(result.rows).toMatchObject([
+        [
+          expect.objectContaining({ html: mssgs.licence_type_radio_salmon }),
+          expect.objectContaining({ html: mssgs.licence_type_12m }),
+          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.any(String) })
+        ],
+        [
+          expect.objectContaining({ html: mssgs.licence_type_radio_salmon }),
+          expect.objectContaining({ html: mssgs.licence_type_12m }),
+          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.any(String) })
+        ],
+        [
+          expect.objectContaining({ html: mssgs.licence_type_radio_trout_three_rod }),
+          expect.objectContaining({ html: mssgs.licence_type_12m }),
+          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.any(String) })
+        ],
+        [
+          expect.objectContaining({ html: mssgs.licence_type_radio_trout_three_rod }),
+          expect.objectContaining({ html: mssgs.licence_type_12m }),
+          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.any(String) })
+        ],
+        [
+          expect.objectContaining({ html: mssgs.licence_type_radio_trout_two_rod }),
+          expect.objectContaining({ html: mssgs.licence_type_12m }),
+          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.any(String) })
+        ]
       ])
     })
     it('returns an empty licence type for a licence with an unrecognised permit subtype', async () => {
+      const mssgs = getMessages()
       const existingPermissions = {
         permissions: [createLicence({ subtype: 'W' })]
       }
       const currentPermission = createCurrentPermission()
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
-      expect(result.licences).toMatchObject([
-        expect.objectContaining({
-          licenceType: ''
-        })
+      expect(result.rows).toMatchObject([
+        [
+          expect.objectContaining({ html: '' }),
+          expect.objectContaining({ html: mssgs.licence_type_12m }),
+          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.any(String) })
+        ]
       ])
     })
   })

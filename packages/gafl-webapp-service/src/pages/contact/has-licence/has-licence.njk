@@ -8,26 +8,6 @@
 
 {% set title = mssgs.interrupt_title %}
 
-{% set rows =[] %}
-
-{% if data.licences.length %}
-
-  {% for licence in data.licences %}
-    {% set link = "" %}
-    {% if data.isLicenceForYou and licence.uri and licence.uri.licenceDetails %}
-        {% set link %}
-            <a href="{{ licence.uri.licenceDetails }}">{{ mssgs.interrupt_view_licence_details }}</a>
-        {% endset %}
-    {% endif %}
-    {{ rows.push([
-      { html: licence.licenceType },
-      { html: licence.duration },
-      { html: licence.ends.time + '<br/>' + licence.ends.date },
-      { html: link }
-    ]) }}
-  {% endfor %}
-{% endif %}
-
 {% block continueButton %}
   {{ govukButton({
     attributes: { id: 'continue' },
@@ -60,13 +40,13 @@
   {{ govukNotificationBanner({
     titleText: mssgs.interrupt_important,
     html: messageHtml,
-    role="alert"
+    role: "alert"
   }) }}
 {% endblock %}
 
 {% block pageContent %}
 
-  {% if rows.length %}
+  {% if data.rows and data.rows.length %}
     {{ govukTable({
       caption: mssgs.interrupt_your_current_licence,
       captionClasses: "govuk-table__caption--m govuk-visually-hidden",
@@ -85,7 +65,7 @@
           text: ''
         }
       ],
-      rows: rows
+      rows: data.rows
     }) }}
   {% endif %}
 
