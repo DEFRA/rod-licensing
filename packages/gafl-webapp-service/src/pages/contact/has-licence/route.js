@@ -34,11 +34,12 @@ export const getData = async request => {
           ...licence,
           duration: mssgs.licence_type_12m,
           ends: endDateTime(request, licence.endDate),
-          isSalmon: licence.permit.permitSubtype.description === 'S'
+          isSalmon: licence.permit.permitSubtype.description === 'S',
           uri: {
-            licenceDetails: EXISTING_LICENCE_DETAILS.uri
+            licenceDetails: `${EXISTING_LICENCE_BASE.uri}/${licence.referenceNumber}`
           }
         }
+        console.log('Existing: ', JSON.stringify(data))
         return {
           ...data,
           row: [
@@ -47,7 +48,7 @@ export const getData = async request => {
             { html: `${data.ends.time}<br/>${data.ends.date}` },
             {
               html: data.uri?.licenceDetails
-                ? `<a href="${data.uri.licenceDetails}">${mssgs.interrupt_view_licence_details}}</a>`
+                ? `<a href="${data.uri.licenceDetails}">${mssgs.interrupt_view_licence_details}</a>`
                 : ''
             }          ]
         }

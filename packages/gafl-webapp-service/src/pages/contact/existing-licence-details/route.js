@@ -24,17 +24,18 @@ export const getData = async request => {
   if (!permission) {
     // redirect ??
     return ({
-        permission,
-        startTimeString: '',
-        endTimeString: '',
-        disabled: '',
-        ageConcession: '',
-        ageConcessionText: '',
-        licenceTypeStr: '',
-        licenceSummaryRows: []
+      permission,
+      startTimeString: '',
+      endTimeString: '',
+      disabled: '',
+      ageConcession: '',
+      ageConcessionText: '',
+      licenceTypeStr: '',
+      licenceSummaryRows: []
     })
   }
-  console.log( 'Licence Details:', permission)
+  permission.licenceType = permission.permit.permitSubtype.label
+  console.log('Licence Details:', JSON.stringify(permission))
   const startTimeString = displayStartTime(request, permission)
   const endTimeString = displayEndTime(request, permission)
   const catalog = request.i18n.getCatalog()
