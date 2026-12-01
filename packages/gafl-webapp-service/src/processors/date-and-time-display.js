@@ -8,9 +8,8 @@ export const advancePurchaseDateMoment = permission =>
 
 /**
  * Function to convert licence start and end times to standard strings for display in the service
+ * @param request
  * @param permission
- * @param mssgs
- * @param displayTimeFirst - whether to display the time before the date, default is false
  * @returns {string}
  */
 export const displayStartTime = (request, permission) => {
@@ -26,17 +25,35 @@ export const displayStartTime = (request, permission) => {
   return `${timeComponent} ${mssgs.renewal_start_date_expires_5} ${startMoment.format(dateDisplayFormat)}`
 }
 
-const endMomentStr = (request, date) => {
+/**
+ * Return an object containing date and time strings with minor adjustments for midday/midnight
+ * @param {object} request request data
+ * @param {Date} date
+ **/
+export const endDateTime = (request, date) => {
+  const endDate = moment.utc(date, null, request.locale).tz(SERVICE_LOCAL_TIME)
+  return {
+    time: endDate
+      .format('h:mma')
+      .replace('12:00am', () => {
+        endDate.subtract(1, 'days')
+        return '11:59pm'
+      })
+      .replace('12:00pm', '12:00pm (midday)'),
+    date: endDate.format(dateDisplayFormat)
+  }
+}
+
+/**
+ * Function to return a standard end
+ * @param {object} request request data
+ * @param {string} theDate IS8601 date string
+ * @returns {`${*} on ${*}`|`${*} ${*} ${*}`}
+ */
+const endMomentStr = (request, theDate) => {
   const mssgs = request.i18n.getCatalog()
-  const endMoment = moment.utc(date, null, request.locale).tz(SERVICE_LOCAL_TIME)
-  const timeComponent = endMoment
-    .format('h:mma')
-    .replace('12:00am', () => {
-      endMoment.subtract(1, 'days')
-      return '11:59pm'
-    })
-    .replace('12:00pm', '12:00pm (midday)')
-  return `${timeComponent} ${mssgs.renewal_start_date_expires_5} ${endMoment.format(dateDisplayFormat)}`
+  const { date, time } = endDateTime(request, theDate)
+  return `${time} ${mssgs.renewal_start_date_expires_5} ${date}`
 }
 
 // For renewals

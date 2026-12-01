@@ -2,8 +2,7 @@ import { HAS_LICENCE, LICENCE_FULFILMENT } from '../../../uri.js'
 import pageRoute from '../../../routes/page-route.js'
 import { nextPage } from '../../../routes/next-page.js'
 import GetDataRedirect from '../../../handlers/get-data-redirect.js'
-import moment from 'moment-timezone'
-import { dateDisplayFormat } from '../../../processors/date-and-time-display.js'
+import { endDateTime } from '../../../processors/date-and-time-display.js'
 
 const TWELVE_MONTHS = 12
 
@@ -28,21 +27,6 @@ const licenceTypeDisplay = (permit, mssgs) => {
   return ''
 }
 
-const endDate = (request, date) => {
-  const endMoment = moment.utc(date, null, request.locale)
-  const timeComponent = endMoment
-    .format('h:mma')
-    .replace('12:00am', () => {
-      endMoment.subtract(1, 'days')
-      return '11:59pm'
-    })
-    .replace('12:00pm', '12:00pm (midday)')
-  return {
-    time: timeComponent,
-    date: endMoment.format(dateDisplayFormat)
-  }
-}
-
 export const getData = async request => {
   const mssgs = request.i18n.getCatalog()
   const existingPermissions = await request.cache().helpers.existingPermissions.get()
@@ -61,7 +45,7 @@ export const getData = async request => {
       .map(licence => ({
         licenceType: licenceTypeDisplay(licence.permit, mssgs),
         duration: mssgs.licence_type_12m,
-        ends: endDate(request, licence.endDate),
+        ends: endDateTime(request, licence.endDate),
         numberOfRods: licence.permit.numberOfRods,
         isSalmon: licence.permit.permitSubtype.description === 'S',
         uri: {}

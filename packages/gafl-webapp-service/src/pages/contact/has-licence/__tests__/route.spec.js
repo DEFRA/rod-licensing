@@ -5,20 +5,18 @@ import GetDataRedirect from '../../../../handlers/get-data-redirect.js'
 import { CONTACT } from '../../../../uri.js'
 
 jest.mock('../../../../routes/page-route.js')
-// arbitrary duration of existing licence
-const TEN_MONTHS = 10 * 30 * 24 * 60 * 60 * 1000
 
-const endDates = (offset = TEN_MONTHS) => {
-    const d = new Date();
-    const dates= {
-      midday: new Date(d.getTime() + offset),
-      midnight: new Date( d.getTime() + offset)
-    }
-    dates.midday.setUTCHours(12, 0, 0, 0)
-    dates.midnight.setUTCHours(0, 0, 0, 0)
-    return (dates)
+const endDates = aDate => {
+  // set an endDate for month when GMT is in effect, not BST
+  const endDate = new Date(aDate.getFullYear() + 1, 2, 5)
+  const dates = {
+    midday: new Date(endDate),
+    midnight: new Date(endDate)
+  }
+  dates.midday.setUTCHours(12, 0, 0, 0)
+  dates.midnight.setUTCHours(0, 0, 0, 0)
+  return dates
 }
-
 
 const createLicence = ({ subtype = 'C', numberOfRods = 3, endDate = new Date() } = {}) => ({
   endDate: endDate.toISOString(),
@@ -38,29 +36,29 @@ const createCurrentPermission = () => ({
 })
 
 const getMessages = () => ({
-  interrupt_title: "Your current licence",
-  interrupt_important: "Important",
-  interrupt_you_have_1: "You already have a ",
-  interrupt_name_has_1: "name has 1",
-  interrupt_name_has_2: "name has 2",
-  interrupt_name_has_3: "name has 3",
-  interrupt_trout_and_coarse_licence: "trout and coarse licence",
-  interrupt_salmon_and_sea_trout_licence: "salmon and sea trout licence",
-  interrupt_covered_rods: "This licence also covers you for trout and coarse (up to 3 rods)",
-  interrupt_your_current_licence: "Your current licence",
-  interrupt_licence_type: "Licence type",
-  interrupt_length: "Length",
-  interrupt_end: "Ends",
-  interrupt_view_licence_details: "View licence details",
-  interrupt_could_face_prosecution: "You could face prosecution and a fine if you fish with more than 4 rods and lines",
-  interrupt_find_rules: "Find out which rod fishing rules apply in your area (opens in new tab)",
-  interrupt_continue_purchase: "Continue with purchase",
-  licence_type_radio_salmon: "Salmon and sea trout",
-  licence_type_radio_salmon_payment_summary: "Salmon and sea trout",
-  licence_type_radio_trout_three_rod: "Trout and coarse (up to 3 rods)",
-  licence_type_radio_trout_three_rod_payment_summary: "Trout and coarse (up to 3 rods)",
-  licence_type_radio_trout_two_rod: "Trout and coarse (up to 2 rods)",
-  licence_type_radio_trout_two_rod_payment_summary: "Trout and coarse (up to 2 rods)",
+  interrupt_title: 'Your current licence',
+  interrupt_important: 'Important',
+  interrupt_you_have_1: 'You already have a ',
+  interrupt_name_has_1: 'name has 1',
+  interrupt_name_has_2: 'name has 2',
+  interrupt_name_has_3: 'name has 3',
+  interrupt_trout_and_coarse_licence: 'trout and coarse licence',
+  interrupt_salmon_and_sea_trout_licence: 'salmon and sea trout licence',
+  interrupt_covered_rods: 'This licence also covers you for trout and coarse (up to 3 rods)',
+  interrupt_your_current_licence: 'Your current licence',
+  interrupt_licence_type: 'Licence type',
+  interrupt_length: 'Length',
+  interrupt_end: 'Ends',
+  interrupt_view_licence_details: 'View licence details',
+  interrupt_could_face_prosecution: 'You could face prosecution and a fine if you fish with more than 4 rods and lines',
+  interrupt_find_rules: 'Find out which rod fishing rules apply in your area (opens in new tab)',
+  interrupt_continue_purchase: 'Continue with purchase',
+  licence_type_radio_salmon: 'Salmon and sea trout',
+  licence_type_radio_salmon_payment_summary: 'Salmon and sea trout',
+  licence_type_radio_trout_three_rod: 'Trout and coarse (up to 3 rods)',
+  licence_type_radio_trout_three_rod_payment_summary: 'Trout and coarse (up to 3 rods)',
+  licence_type_radio_trout_two_rod: 'Trout and coarse (up to 2 rods)',
+  licence_type_radio_trout_two_rod_payment_summary: 'Trout and coarse (up to 2 rods)'
 })
 
 const getSampleRequest = (existingPermissions = {}, currentPermission = {}) => ({
@@ -106,8 +104,8 @@ describe('The existing licence page', () => {
     })
 
     it('places a salmon and trout licence first if present', async () => {
-      const mssgs = getMessages();
-      const { midnight, midday } = endDates();
+      const mssgs = getMessages()
+      const { midnight, midday } = endDates(new Date())
       const existingPermissions = {
         permissions: [
           createLicence({ numberOfRods: 2 }),
