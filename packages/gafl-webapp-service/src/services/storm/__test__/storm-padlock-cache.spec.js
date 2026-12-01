@@ -126,13 +126,14 @@ describe('storm-padlock-cache', () => {
     jest.isolateModules(async () => {
       const { StormPadlockCache } = require('../storm-padlock-cache.js')
       const expectedToken = Symbol('expectedToken')
-      const expectedTimeout = 60
+      const expectedTimeoutInMilliseconds = 60000
+      const expectedTimeoutInSeconds = 60
 
       const cache = new StormPadlockCache()
 
-      await cache.setCachedToken(expectedToken, expectedTimeout)
+      await cache.setCachedToken(expectedToken, expectedTimeoutInSeconds)
 
-      expect(cache._cache.set).toHaveBeenCalledWith('storm_token', expectedToken, 60000)
+      expect(cache._cache.set).toHaveBeenCalledWith('storm_token', expectedToken, expectedTimeoutInMilliseconds)
       done()
     })
   })
