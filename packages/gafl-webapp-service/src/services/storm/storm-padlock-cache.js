@@ -1,7 +1,7 @@
 import { createCache } from 'cache-manager'
 import Keyv from 'keyv'
 import KeyvRedis from '@keyv/redis'
-// import { REDIS_PORT_DEFAULT } from './constants.js'
+import { REDIS_PORT_DEFAULT } from '../../constants.js'
 
 export class StormPadlockCache {
   constructor () {
@@ -9,18 +9,26 @@ export class StormPadlockCache {
     this._cache = createCache({
       stores: [
         new Keyv({
-          store: new KeyvRedis(process.env.TODO_SORT_OUT_REDIS_URI)
+          store: new KeyvRedis({
+            socket: {
+              host: process.env.REDIS_HOST,
+              port: process.env.REDIS_PORT || REDIS_PORT_DEFAULT,
+              password: process.env.REDIS_PASSWORD,
+              tls: {}
+            }
+          })
         })
       ]
     })
   }
 
   async getCachedToken () {
-    await this._cache.get('storm_token')
+    return await this._cache.get('storm_token')
   }
 
   async setCachedToken (value, timeout) {
-    await this._cache.set('storm_token', value, timeout)
+    const timeoutInMilliconds = timeout * 1000
+    await this._cache.set('storm_token', value, timeoutInMilliconds)
   }
 
   async disconnect () {
