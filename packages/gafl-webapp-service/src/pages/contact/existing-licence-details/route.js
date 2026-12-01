@@ -20,21 +20,24 @@ export const getData = async request => {
   const permissions = (await request.cache().helpers.existingPermissions.get()).permissions
   const permission = referenceNumber
     ? permissions.find((p) => p.referenceNumber === referenceNumber)
-    : permissions[0]
+    : permissions?.[0]
   if (!permission) {
     // redirect ??
     return ({
-      permission,
+      permission: { referenceNumber: undefined },
       startTimeString: '',
       endTimeString: '',
-      disabled: '',
-      ageConcession: '',
+      disabled: undefined,
+      ageConcession: undefined,
       ageConcessionText: '',
       licenceTypeStr: '',
       licenceSummaryRows: []
     })
   }
-  permission.licenceType = permission.permit.permitSubtype.label
+  // existing permission not quite same as current permission
+  permission.licenceType = permission.permit?.permitSubtype?.label || ''
+  permission.numberOfRods = permission.permit?.numberOfRods || 0
+
   console.log('Licence Details:', JSON.stringify(permission))
   const startTimeString = displayStartTime(request, permission)
   const endTimeString = displayEndTime(request, permission)
