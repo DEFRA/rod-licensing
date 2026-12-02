@@ -3,29 +3,9 @@ import pageRoute from '../../../routes/page-route.js'
 import { nextPage } from '../../../routes/next-page.js'
 import GetDataRedirect from '../../../handlers/get-data-redirect.js'
 import { endDateTime } from '../../../processors/date-and-time-display.js'
+import { licenceTypeDisplay } from '../../../processors/licence-type-display.js'
 
 const TWELVE_MONTHS = 12
-
-const licenceTypeDisplay = (permit, mssgs) => {
-  const typesStrArr = []
-
-  // Build the display string for the licence type
-
-  if (['S', 'C'].includes(permit.permitSubtype.description)) {
-    if (permit.permitSubtype.description === 'C') {
-      typesStrArr.push(
-        Number(permit.numberOfRods) === 2
-          ? mssgs.licence_type_radio_trout_two_rod_payment_summary
-          : mssgs.licence_type_radio_trout_three_rod_payment_summary
-      )
-    } else {
-      // must be salmon
-      typesStrArr.push(mssgs.licence_type_radio_salmon_payment_summary)
-    }
-    return typesStrArr.join(' ')
-  }
-  return ''
-}
 
 export const getData = async request => {
   const mssgs = request.i18n.getCatalog()
@@ -42,24 +22,28 @@ export const getData = async request => {
         }
         return a.permit.permitSubtype.description === 'S' ? -1 : 1
       })
+      // transform as existingPermission data not same as current permission
+      .map(licence => ({
+        licenceType: licence.permit?.permitSubtype?.label || '',
+        numberOfRods: licence.permit?.numberOfRods || 0,
+        ...licence
+      }))
       .map(licence => {
         const data = {
-          licenceType: licenceTypeDisplay(licence.permit, mssgs),
           duration: mssgs.licence_type_12m,
           ends: endDateTime(request, licence.endDate),
           numberOfRods: licence.permit.numberOfRods,
           isSalmon: licence.permit.permitSubtype.description === 'S'
-          // set uri.licenceDetails here based on permission.isLicenceForYou
         }
         return {
           isSalmon: data.isSalmon,
           row: [
-            { html: data.licenceType },
-            { html: mssgs.licence_type_12m },
-            { html: data.ends.time + '<br/>' + data.ends.date },
+            { html: licenceTypeDisplay(licence, mssgs) },
+            { html: data.duration },
+            { html: `${data.ends.time}<br/>${data.ends.date}` },
             {
               html: data.uri?.licenceDetails
-                ? `<a href="${data.uri.licenceDetails}">${mssgs.interrupt_view_licence_details}}</a>`
+                ? `<a href="${data.uri.licenceDetails}">${mssgs.interrupt_view_licence_details}</a>`
                 : ''
             }
           ]

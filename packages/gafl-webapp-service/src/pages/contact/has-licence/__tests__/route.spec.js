@@ -6,35 +6,6 @@ import { CONTACT } from '../../../../uri.js'
 
 jest.mock('../../../../routes/page-route.js')
 
-const endDates = aDate => {
-  // set an endDate for month when GMT is in effect, not BST
-  const endDate = new Date(aDate.getFullYear() + 1, 2, 5)
-  const dates = {
-    midday: new Date(endDate),
-    midnight: new Date(endDate)
-  }
-  dates.midday.setUTCHours(12, 0, 0, 0)
-  dates.midnight.setUTCHours(0, 0, 0, 0)
-  return dates
-}
-
-const createLicence = ({ subtype = 'C', numberOfRods = 3, endDate = new Date() } = {}) => ({
-  endDate: endDate.toISOString(),
-  permit: {
-    permitSubtype: { description: subtype },
-    durationMagnitude: 12,
-    numberOfRods
-  }
-})
-
-const createCurrentPermission = () => ({
-  isLicenceForYou: false,
-  licensee: {
-    firstName: 'First',
-    lastName: 'Last'
-  }
-})
-
 const getMessages = () => ({
   interrupt_title: 'Your current licence',
   interrupt_important: 'Important',
@@ -62,6 +33,50 @@ const getMessages = () => ({
   licence_type_radio_trout_three_rod_payment_summary: 'Trout and coarse (up to 3 rods)',
   licence_type_radio_trout_two_rod: 'Trout and coarse (up to 2 rods)',
   licence_type_radio_trout_two_rod_payment_summary: 'Trout and coarse (up to 2 rods)'
+})
+
+const endDates = aDate => {
+  // set an endDate for month when GMT is in effect, not BST
+  const endDate = new Date(aDate.getFullYear() + 1, 2, 5)
+  const dates = {
+    midday: new Date(endDate),
+    midnight: new Date(endDate)
+  }
+  dates.midday.setUTCHours(12, 0, 0, 0)
+  dates.midnight.setUTCHours(0, 0, 0, 0)
+  return dates
+}
+
+const createLicence = ({ subtype = 'C', numberOfRods = '3', endDate = new Date() } = {}) => {
+  let label
+  const mssgs = getMessages()
+  switch (subtype) {
+    case 'C':
+      label = 'Trout and coarse'
+      break
+    case 'S':
+      label = mssgs.licence_type_radio_salmon
+      break
+    default:
+      label = ''
+      break
+  }
+  return {
+    endDate: endDate.toISOString(),
+    permit: {
+      permitSubtype: { description: subtype, label },
+      durationMagnitude: 12,
+      numberOfRods
+    }
+  }
+}
+
+const createCurrentPermission = () => ({
+  isLicenceForYou: false,
+  licensee: {
+    firstName: 'First',
+    lastName: 'Last'
+  }
 })
 
 const getSampleRequest = (existingPermissions = {}, currentPermission = {}) => ({
@@ -111,7 +126,7 @@ describe('The existing licence page', () => {
       const { midnight, midday } = endDates(new Date())
       const existingPermissions = {
         permissions: [
-          createLicence({ numberOfRods: 2 }),
+          createLicence({ numberOfRods: '2' }),
           createLicence({ subtype: 'S', endDate: midday }),
           createLicence({ endDate: midnight }),
           createLicence({ subtype: 'S', endDate: midday }),
