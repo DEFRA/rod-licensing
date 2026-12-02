@@ -2,11 +2,14 @@ import { getData } from '../route.js'
 import { nextPage } from '../../../../routes/next-page.js'
 import pageRoute from '../../../../routes/page-route.js'
 import { CONCESSION } from '../../../../processors/mapping-constants.js'
-import mssgs from '../../../../locales/en.json'
 jest.mock('../../../../routes/page-route.js')
 
-const getMessages = mssgs
-
+const getMessages = () => ({
+  age_junior_concession: 'Junior (13 to 16)',
+  age_junior: 'junior ',
+  age_senior_concession: 'Age 66 or over',
+  age_senior: 'Senior'
+})
 const createPermission = (referenceNumber) => {
   const date = new Date()
   return {
@@ -33,7 +36,7 @@ const getSampleRequest = (existingPermissions = {}, currentPermission = {}, para
     }
   }),
   i18n: {
-    getCatalog: () => getMessages
+    getCatalog: () => getMessages()
   },
   locale: 'en-GB'
 })
@@ -77,6 +80,7 @@ describe('Existing licence page', () => {
         })
     })
     it('processes senior concession permissions', async () => {
+      const i18n = getMessages()
       const matchRef = '0001'
       const existing = {
         permissions: [
@@ -89,10 +93,11 @@ describe('Existing licence page', () => {
           permission: expect.objectContaining({
             referenceNumber: matchRef
           }),
-          ageConcessionText: 'Age 66 or over'
+          ageConcessionText: i18n.age_senior_concession
         })
     })
     it('processes junior concession permissions', async () => {
+      const i18n = getMessages()
       const matchRef = '0001'
       const existing = {
         permissions: [
@@ -105,7 +110,7 @@ describe('Existing licence page', () => {
           permission: expect.objectContaining({
             referenceNumber: matchRef
           }),
-          ageConcessionText: 'Junior (13 to 16)'
+          ageConcessionText: i18n.age_junior_concession
         })
     })
   })
