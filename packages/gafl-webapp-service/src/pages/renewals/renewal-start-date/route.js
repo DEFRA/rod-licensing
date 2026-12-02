@@ -48,7 +48,10 @@ const getData = async request => {
 
   const expiryTimeString = displayExpiryDate(request, permission)
   const endDateMoment = moment.utc(permission.renewedEndDate, null, request.locale).tz(SERVICE_LOCAL_TIME)
-  const minStartDate = endDateMoment.format('DD MM YYYY')
+  const minStartDate =
+    process.env.ALLOW_PAST_DATES === 'true'
+      ? endDateMoment.clone().subtract(365, 'days').format('DD MM YYYY')
+      : endDateMoment.format('DD MM YYYY')
   const maxStartDate = endDateMoment.clone().add(ADVANCED_PURCHASE_MAX_DAYS, 'days').format('DD MM YYYY')
 
   const pageData = {

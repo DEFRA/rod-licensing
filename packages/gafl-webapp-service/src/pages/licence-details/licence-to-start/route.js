@@ -9,10 +9,12 @@ export const getData = async request => {
   const fmt = 'DD MM YYYY'
   const { isLicenceForYou } = await request.cache().helpers.transaction.getCurrentPermission()
   const page = await request.cache().helpers.page.getCurrentPermission(LICENCE_TO_START.page)
+  const minDate =
+    process.env.ALLOW_PAST_DATES === 'true' ? moment().tz(SERVICE_LOCAL_TIME).subtract(365, 'days') : moment().tz(SERVICE_LOCAL_TIME)
   const pageData = {
     isLicenceForYou,
     exampleStartDate: moment().tz(SERVICE_LOCAL_TIME).add(1, 'days').format(fmt),
-    minStartDate: moment().tz(SERVICE_LOCAL_TIME).format(fmt),
+    minStartDate: minDate.format(fmt),
     maxStartDate: moment().tz(SERVICE_LOCAL_TIME).add(ADVANCED_PURCHASE_MAX_DAYS, 'days').format(fmt),
     advancedPurchaseMaxDays: ADVANCED_PURCHASE_MAX_DAYS,
     startAfterPaymentMinutes: START_AFTER_PAYMENT_MINUTES,
