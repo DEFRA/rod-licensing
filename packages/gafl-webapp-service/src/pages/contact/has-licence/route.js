@@ -39,7 +39,6 @@ export const getData = async request => {
             licenceDetails: `${EXISTING_LICENCE_BASE.uri}/${licence.referenceNumber}`
           }
         }
-        console.log('Existing: ', JSON.stringify(data))
         return {
           ...data,
           row: [

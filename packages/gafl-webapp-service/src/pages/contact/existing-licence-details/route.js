@@ -24,11 +24,11 @@ export const getData = async request => {
   if (!permission) {
     // redirect ??
     return ({
-      permission: { referenceNumber: undefined },
+      permission: { referenceNumber: null },
       startTimeString: '',
       endTimeString: '',
-      disabled: undefined,
-      ageConcession: undefined,
+      disabled: null,
+      ageConcession: null,
       ageConcessionText: '',
       licenceTypeStr: '',
       licenceSummaryRows: []
