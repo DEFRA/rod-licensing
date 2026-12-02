@@ -59,17 +59,15 @@ describe('Existing licence page', () => {
       expect(result).toMatchObject({
         startTimeString: expect.any(String),
         endTimeString: expect.any(String),
-        disabled: undefined,
-        ageConcession: undefined,
-        ageConcessionText: expect.any(String),
-        licenceTypeStr: expect.any(String)
+        ageConcessionText: '',
+        licenceTypeStr: ''
       })
     })
     it.each([
       // no reference number param return first record
       [{ permissions: [createPermission('0001'), createPermission('0002')] }, undefined, '0001'],
       // unknown reference number, return blank record
-      [{ permissions: [createPermission('0001'), createPermission('0002')] }, '0099', undefined],
+      [{ permissions: [createPermission('0001'), createPermission('0002')] }, '0099', null],
       // multiple records, ensure second record returned
       [{ permissions: [createPermission('0001'), createPermission('0002'), createPermission('0003')] }, '0002', '0002']
     ])('returns the correct permission when a referenceNumber is supplied', async (existing, queryRef, expectedRef) => {
