@@ -56,7 +56,10 @@ export const startDateValidator = payload => {
     const month = payload['licence-start-date-month']
     const year = payload['licence-start-date-year']
 
-    const minDate = moment().tz(SERVICE_LOCAL_TIME).startOf('day').toDate()
+    const minDate =
+      process.env.ALLOW_PAST_DATES === 'true'
+        ? moment().tz(SERVICE_LOCAL_TIME).subtract(365, 'days').startOf('day').toDate()
+        : moment().tz(SERVICE_LOCAL_TIME).startOf('day').toDate()
     const maxDate = moment().tz(SERVICE_LOCAL_TIME).add(ADVANCED_PURCHASE_MAX_DAYS, 'days').toDate()
     validateDate(day, month, year, minDate, maxDate)
   }
@@ -69,7 +72,10 @@ export const renewalStartDateValidator = (payload, options) => {
   const month = payload['licence-start-date-month']
   const year = payload['licence-start-date-year']
 
-  const minDate = endDateMoment.clone().startOf('day').toDate()
+  const minDate =
+    process.env.ALLOW_PAST_DATES === 'true'
+      ? endDateMoment.clone().subtract(365, 'days').startOf('day').toDate()
+      : endDateMoment.clone().startOf('day').toDate()
   const maxDate = endDateMoment.clone().add(ADVANCED_PURCHASE_MAX_DAYS, 'days').toDate()
 
   validateDate(day, month, year, minDate, maxDate)
