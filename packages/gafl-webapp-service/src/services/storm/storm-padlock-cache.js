@@ -5,7 +5,6 @@ import { REDIS_PORT_DEFAULT } from '../../constants.js'
 
 export class StormPadlockCache {
   constructor () {
-    // TODO: Have local memory fallback for testing, like other cache
     this._cache = createCache({
       stores: [
         new Keyv({
