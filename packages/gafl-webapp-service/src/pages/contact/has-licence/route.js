@@ -49,7 +49,8 @@ export const getData = async request => {
               html: data.uri?.licenceDetails
                 ? `<a href="${data.uri.licenceDetails}">${mssgs.interrupt_view_licence_details}</a>`
                 : ''
-            }          ]
+            }
+          ]
         }
       })
     : []
