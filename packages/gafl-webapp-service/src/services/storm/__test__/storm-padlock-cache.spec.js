@@ -126,14 +126,30 @@ describe('storm-padlock-cache', () => {
     jest.isolateModules(async () => {
       const { StormPadlockCache } = require('../storm-padlock-cache.js')
       const expectedToken = Symbol('expectedToken')
-      const expectedTimeoutInMilliseconds = 60000
-      const expectedTimeoutInSeconds = 60
+      const timeoutFromApi = 60
+      const expectedTimeout = 30000
 
       const cache = new StormPadlockCache()
 
-      await cache.setCachedToken(expectedToken, expectedTimeoutInSeconds)
+      await cache.setCachedToken(expectedToken, timeoutFromApi)
 
-      expect(cache._cache.set).toHaveBeenCalledWith('storm_token', expectedToken, expectedTimeoutInMilliseconds)
+      expect(cache._cache.set).toHaveBeenCalledWith('storm_token', expectedToken, expectedTimeout)
+      done()
+    })
+  })
+
+  it('does not reduce the timeout to a value below zero', done => {
+    jest.isolateModules(async () => {
+      const { StormPadlockCache } = require('../storm-padlock-cache.js')
+      const expectedToken = Symbol('expectedToken')
+      const timeoutFromApi = 29
+      const expectedTimeout = 0
+
+      const cache = new StormPadlockCache()
+
+      await cache.setCachedToken(expectedToken, timeoutFromApi)
+
+      expect(cache._cache.set).toHaveBeenCalledWith('storm_token', expectedToken, expectedTimeout)
       done()
     })
   })
