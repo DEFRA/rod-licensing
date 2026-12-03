@@ -3,6 +3,7 @@ import { nextPage } from '../../../../routes/next-page.js'
 import pageRoute from '../../../../routes/page-route.js'
 import GetDataRedirect from '../../../../handlers/get-data-redirect.js'
 import { CONTACT } from '../../../../uri.js'
+import * as licenceProcessors from '../../../../processors/licence-type-display.js'
 
 jest.mock('../../../../routes/page-route.js')
 
@@ -121,6 +122,18 @@ describe('The existing licence page', () => {
       expect(result.rows.length).toEqual(expectedCount)
     })
 
+    it('calls licenceTypeDisplay for each licence', async () => {
+      const spy = jest.spyOn(licenceProcessors, 'licenceTypeDisplay')
+      const existingPermissions = {
+        permissions: [
+          createLicence(), createLicence(), createLicence(), createLicence(), createLicence()
+        ]
+      }
+      const currentPermission = createCurrentPermission()
+      await getData(getSampleRequest(existingPermissions, currentPermission))
+      expect(spy).toBeCalledTimes(existingPermissions.permissions.length)
+    })
+
     it('places a salmon and trout licence first if present', async () => {
       const mssgs = getMessages()
       const { midnight, midday } = endDates(new Date())
@@ -169,21 +182,31 @@ describe('The existing licence page', () => {
         ]
       ])
     })
-    it('returns an empty licence type for a licence with an unrecognised permit subtype', async () => {
+    it('returns an empty licence type for licence with an unrecognised permit subtype', async () => {
       const mssgs = getMessages()
       const existingPermissions = {
-        permissions: [createLicence({ subtype: 'W' })]
+        permissions: [
+          createLicence({ subtype: 'W', numberOfRods: '' })
+        ]
       }
       const currentPermission = createCurrentPermission()
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
-      expect(result.rows).toMatchObject([
-        [
-          expect.objectContaining({ html: '' }),
-          expect.objectContaining({ html: mssgs.licence_type_12m }),
-          expect.objectContaining({ html: expect.any(String) }),
-          expect.objectContaining({ html: expect.any(String) })
-        ]
-      ])
+      expect(result).toMatchObject({
+        licences: [
+          expect.objectContaining({
+            licenceType: '',
+            numberOfRods: 0
+          })
+        ],
+        rows: expect.objectContaining([
+          [
+            expect.objectContaining({ html: '' }),
+            expect.objectContaining({ html: mssgs.licence_type_12m }),
+            expect.objectContaining({ html: expect.any(String) }),
+            expect.objectContaining({ html: expect.any(String) })
+          ]
+        ])
+      })
     })
   })
 })
