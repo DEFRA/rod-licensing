@@ -225,9 +225,24 @@ const checkPaymentStatuses = async payments => {
 const processPaymentStatusCheck = async (payment, batcher) => {
   const responseDetail = batcher.responseDetails.find(rd => rd.reference === payment.paymentId)
   const response = responseDetail.responses.at(-1)
+
+  // TEST MODE: Inject mock payment statuses if TEST_RP_PAYMENT_STATUSES is enabled
+  let paymentStatus
+  if (process.env.TEST_RP_PAYMENT_STATUSES?.toLowerCase() === 'true') {
+    // Alternate between Failure and Error for testing
+    const paymentIndex = batcher.responseDetails.indexOf(responseDetail)
+    paymentStatus = paymentIndex % 2 === 0 ? PAYMENT_STATUS.Failure : PAYMENT_STATUS.Error
+    debug(`[TEST MODE] Injecting mock payment status for ${payment.paymentId}: ${paymentStatus}`)
+
+    if ([PAYMENT_STATUS.Failure, PAYMENT_STATUS.Error].includes(paymentStatus)) {
+      await handlePaymentStatusFailure(payment, paymentStatus === PAYMENT_STATUS.Error)
+    }
+    return
+  }
+
   if (isSuccessfulResponse(response.status)) {
     const paymentStatusCheck = await response.json()
-    const paymentStatus = paymentStatusCheck.state.status
+    paymentStatus = paymentStatusCheck.state.status
     debug(`Payment status for ${paymentStatusCheck.payment_id}: ${paymentStatusCheck.state.status}`)
 
     if (paymentStatus === PAYMENT_STATUS.Success) {
