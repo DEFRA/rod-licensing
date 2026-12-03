@@ -5,7 +5,7 @@ jest.mock('cache-manager', () => ({
     disconnect: jest.fn(async () => {})
   }))
 }))
-jest.mock('keyv', () => jest.fn(() => jest.fn()))
+jest.mock('keyv', () => jest.fn())
 jest.mock('@keyv/redis', () => {
   return jest.fn().mockImplementation(() => {})
 })
