@@ -23,7 +23,7 @@ export class StormPadlockCache {
   }
 
   #getEncryptionKey () {
-    return Buffer.from(process.env.TMP_KEY, 'hex')
+    return Buffer.from(process.env.STORM_PADLOCK_TOKEN_KEY, 'hex')
   }
 
   async #encryptToken (token) {
@@ -32,8 +32,8 @@ export class StormPadlockCache {
     const iv = crypto.randomBytes(16)
     const cipher = crypto.createCipheriv('aes-256-cbc', key, iv)
 
-    let encryptedToken = cipher.update(token, 'utf8', 'hex')
-    encryptedToken += cipher.final('hex')
+    const cipherData = cipher.update(token, 'utf8', 'hex')
+    const encryptedToken = cipherData + cipher.final('hex')
 
     return {
       iv: iv.toString('hex'),
@@ -46,8 +46,8 @@ export class StormPadlockCache {
     const key = this.#getEncryptionKey()
     const decipher = crypto.createDecipheriv('aes-256-cbc', key, Buffer.from(iv, 'hex'))
 
-    let decryptedToken = decipher.update(encryptedToken, 'hex', 'utf8')
-    decryptedToken += decipher.final('utf8')
+    const decipherData = decipher.update(encryptedToken, 'hex', 'utf8')
+    const decryptedToken = decipherData + decipher.final('utf8')
 
     return decryptedToken
   }

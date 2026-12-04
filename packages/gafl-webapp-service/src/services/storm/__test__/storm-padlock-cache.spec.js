@@ -35,7 +35,7 @@ describe('storm-padlock-cache', () => {
     process.env.REDIS_HOST = 'localhost'
     process.env.REDIS_PASSWORD = 'foo123'
     process.env.REDIS_PORT = '1234'
-    process.env.TMP_KEY = 'super_secure_key'
+    process.env.STORM_PADLOCK_TOKEN_KEY = 'super_secure_key'
   })
 
   describe('instantiation', () => {
@@ -145,7 +145,7 @@ describe('storm-padlock-cache', () => {
 
           await cache.getCachedToken()
 
-          expect(bufferSpy).toHaveBeenCalledWith(process.env.TMP_KEY, 'hex')
+          expect(bufferSpy).toHaveBeenCalledWith(process.env.STORM_PADLOCK_TOKEN_KEY, 'hex')
           done()
         })
       })
@@ -278,7 +278,7 @@ describe('storm-padlock-cache', () => {
 
         await cache.setCachedToken('foo', 100)
 
-        expect(bufferSpy).toHaveBeenCalledWith(process.env.TMP_KEY, 'hex')
+        expect(bufferSpy).toHaveBeenCalledWith(process.env.STORM_PADLOCK_TOKEN_KEY, 'hex')
         done()
       })
     })
