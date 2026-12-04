@@ -24,19 +24,17 @@ const requestBearerToken = async () => {
 }
 
 const retrieveAndCacheToken = async cache => {
-  let response
-
-  try {
-    response = await requestBearerToken()
-  } catch (e) {
-    await cache.disconnect()
-    throw e
-  }
+  const response = await (async () => {
+    try {
+      return await requestBearerToken()
+    } catch (e) {
+      await cache.disconnect()
+      throw e
+    }
+  })()
 
   if (response.ok) {
-    const resBody = await response.json()
-    const token = resBody.access_token
-    const timeout = resBody.expires_in
+    const { access_token: token, expires_in: timeout } = await response.json()
     await cache.setCachedToken(token, timeout)
     return token
   } else {
