@@ -1,6 +1,7 @@
 import { createCache } from 'cache-manager'
 import Keyv from 'keyv'
 import KeyvRedis from '@keyv/redis'
+import crypto from 'crypto'
 import { REDIS_PORT_DEFAULT } from '../../constants.js'
 
 export class StormPadlockCache {
@@ -21,17 +22,56 @@ export class StormPadlockCache {
     })
   }
 
+  #getEncryptionKey () {
+    return Buffer.from(process.env.TMP_KEY, 'hex')
+  }
+
+  async #encryptToken (token) {
+    const key = this.#getEncryptionKey()
+
+    const iv = crypto.randomBytes(16)
+    const cipher = crypto.createCipheriv('aes-256-cbc', key, iv)
+
+    let encryptedToken = cipher.update(token, 'utf8', 'hex')
+    encryptedToken += cipher.final('hex')
+
+    return {
+      iv: iv.toString('hex'),
+      encryptedToken
+    }
+  }
+
+  async #decryptToken (cachedData) {
+    const { encryptedToken, iv } = cachedData
+    const key = this.#getEncryptionKey()
+    const decipher = crypto.createDecipheriv('aes-256-cbc', key, Buffer.from(iv, 'hex'))
+
+    let decryptedToken = decipher.update(encryptedToken, 'hex', 'utf8')
+    decryptedToken += decipher.final('utf8')
+
+    return decryptedToken
+  }
+
   async getCachedToken () {
-    return await this._cache.get('storm_token')
+    const cachedData = await this._cache.get('storm_token')
+
+    if (cachedData) {
+      return await this.#decryptToken(cachedData)
+    } else {
+      return null
+    }
   }
 
   async setCachedToken (value, timeout) {
+    const encryptedData = await this.#encryptToken(value)
+
     // We shave 30 seconds off the provided cache timeout, to allow for any delays in the API.
     // This should reduce the risk of us trying to call the API with an expired token.
     // The timeout value should never be below zero.
     const timeoutWithWiggleRoom = Math.max(timeout - 30, 0)
     const timeoutInMilliseconds = timeoutWithWiggleRoom * 1000
-    await this._cache.set('storm_token', value, timeoutInMilliseconds)
+
+    await this._cache.set('storm_token', encryptedData, timeoutInMilliseconds)
   }
 
   async disconnect () {
