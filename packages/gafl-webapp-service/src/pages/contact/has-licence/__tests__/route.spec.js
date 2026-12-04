@@ -49,7 +49,7 @@ const endDates = aDate => {
   return dates
 }
 
-const createLicence = ({ subtype = 'C', numberOfRods = '3', endDate = new Date(), referenceNumber} = {}) => {
+const createLicence = ({ subtype = 'C', numberOfRods = '3', endDate = new Date(), referenceNumber } = {}) => {
   let label
   const mssgs = getMessages()
   switch (subtype) {
@@ -142,12 +142,13 @@ describe('The existing licence page', () => {
     })
 
     it.each([
-      ['does not have link to licence details when isLicenceForYou is false', false, '0001' ],
-      ['has a link to licence details when isLicenceForYou is true', true, '0001' ]
+      ['does not have link to licence details when isLicenceForYou is false', false, '0001'],
+      ['has a link to licence details when isLicenceForYou is true', true, '0001']
     ])('%s', async (title, isLicenceForYou, referenceNumber) => {
       const currentPermission = createCurrentPermission({ isLicenceForYou })
       const existingPermissions = {
-        permissions: [ createLicence({ referenceNumber }) ]
+        permissions: [createLicence({ referenceNumber })
+        ]
       }
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
       expect(result.rows).toMatchObject([
@@ -155,15 +156,15 @@ describe('The existing licence page', () => {
           expect.objectContaining({ html: expect.any(String) }),
           expect.objectContaining({ html: expect.any(String) }),
           expect.objectContaining({ html: expect.any(String) }),
-          expect.objectContaining({ html: isLicenceForYou ? expect.stringContaining(referenceNumber)  : '' })
+          expect.objectContaining({ html: isLicenceForYou ? expect.stringContaining(referenceNumber) : '' })
         ]
       ])
     })
-    it('has a link without a reference number if not available' , async () => {
-      const isLicenceForYou = true;
+    it('has a link without a reference number if not available', async () => {
+      const isLicenceForYou = true
       const currentPermission = createCurrentPermission({ isLicenceForYou })
       const existingPermissions = {
-        permissions: [ createLicence() ]
+        permissions: [createLicence()]
       }
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
       expect(result.licences[0].uri.licenceDetails).toBe('/buy/existing-licence-details/')
