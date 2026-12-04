@@ -30,13 +30,17 @@ export const getData = async request => {
         numberOfRods: licence.permit?.numberOfRods || 0
       }))
       .map(licence => {
+        const licenceDetails = permission.isLicenceForYou
+          ? `${EXISTING_LICENCE_BASE.uri}/${licence?.referenceNumber || ''}`
+          : null
+
         const data = {
           ...licence,
           duration: mssgs.licence_type_12m,
           ends: endDateTime(request, licence.endDate),
           isSalmon: licence.permit.permitSubtype.description === 'S',
           uri: {
-            licenceDetails: `${EXISTING_LICENCE_BASE.uri}/${licence.referenceNumber}`
+            licenceDetails
           }
         }
         return {

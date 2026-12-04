@@ -49,7 +49,7 @@ const endDates = aDate => {
   return dates
 }
 
-const createLicence = ({ subtype = 'C', numberOfRods = '3', endDate = new Date() } = {}) => {
+const createLicence = ({ subtype = 'C', numberOfRods = '3', endDate = new Date(), referenceNumber} = {}) => {
   let label
   const mssgs = getMessages()
   switch (subtype) {
@@ -64,6 +64,7 @@ const createLicence = ({ subtype = 'C', numberOfRods = '3', endDate = new Date()
       break
   }
   return {
+    referenceNumber,
     endDate: endDate.toISOString(),
     permit: {
       permitSubtype: { description: subtype, label },
@@ -119,9 +120,9 @@ describe('The existing licence page', () => {
     })
 
     it.each([
-      [[createLicence()], 1],
-      [[createLicence(), createLicence(), createLicence()], 3]
-    ])('returns an array of licences of the correct length', async (permissions, expectedCount) => {
+      [1, [createLicence()], 1],
+      [3, [createLicence(), createLicence(), createLicence()]]
+    ])('returns an array of licences of length %d', async (expectedCount, permissions) => {
       const existingPermissions = { permissions }
       const currentPermission = createCurrentPermission()
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
@@ -140,6 +141,33 @@ describe('The existing licence page', () => {
       expect(spy).toBeCalledTimes(existingPermissions.permissions.length)
     })
 
+    it.each([
+      ['does not have link to licence details when isLicenceForYou is false', false, '0001' ],
+      ['has a link to licence details when isLicenceForYou is true', true, '0001' ]
+    ])('%s', async (title, isLicenceForYou, referenceNumber) => {
+      const currentPermission = createCurrentPermission({ isLicenceForYou })
+      const existingPermissions = {
+        permissions: [ createLicence({ referenceNumber }) ]
+      }
+      const result = await getData(getSampleRequest(existingPermissions, currentPermission))
+      expect(result.rows).toMatchObject([
+        [
+          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: isLicenceForYou ? expect.stringContaining(referenceNumber)  : '' })
+        ]
+      ])
+    })
+    it('has a link without a reference number if not available' , async () => {
+      const isLicenceForYou = true;
+      const currentPermission = createCurrentPermission({ isLicenceForYou })
+      const existingPermissions = {
+        permissions: [ createLicence() ]
+      }
+      const result = await getData(getSampleRequest(existingPermissions, currentPermission))
+      expect(result.licences[0].uri.licenceDetails).toBe('/buy/existing-licence-details/')
+    })
     it('places a salmon and trout licence first if present', async () => {
       const mssgs = getMessages()
       const { midnight, midday } = endDates(new Date())
