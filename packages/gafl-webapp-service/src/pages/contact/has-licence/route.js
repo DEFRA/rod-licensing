@@ -24,6 +24,10 @@ export const getData = async request => {
         return a.permit.permitSubtype.description === 'S' ? -1 : 1
       })
       .map(licence => {
+        const licenceDetails = permission.isLicenceForYou
+          ? `${EXISTING_LICENCE_BASE.uri}/${licence?.referenceNumber || ''}`
+          : null
+
         const data = {
           ...licence,
           // transform as existingPermission data not same as current permission
@@ -33,7 +37,7 @@ export const getData = async request => {
           ends: endDateTime(request, licence.endDate),
           isSalmon: licence.permit.permitSubtype.description === 'S',
           uri: {
-            licenceDetails: `${EXISTING_LICENCE_BASE.uri}/${licence.referenceNumber}`
+            licenceDetails
           }
         }
         return {
