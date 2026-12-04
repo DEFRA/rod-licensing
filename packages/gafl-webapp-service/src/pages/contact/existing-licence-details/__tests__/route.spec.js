@@ -50,11 +50,11 @@ describe('Existing licence page', () => {
 
   describe('getData', () => {
     it.each([
-      [undefined],
-      [{}],
-      [{ permissions: [] }],
-      [{ permissions: [createPermission('1234')] }]
-    ])('should return a data structure containing the correct elements', async (existing) => {
+      ['with undefined permissions', undefined],
+      ['with empty permissions', {}],
+      ['with zero permissions', { permissions: [] }],
+      ['with single permission', { permissions: [createPermission('1234')] }]
+    ])('returns a data structure containing correct elements: %s', async (title, existing) => {
       const result = await getData(getSampleRequest(existing, {}))
       expect(result).toMatchObject({
         startTimeString: expect.any(String),
@@ -65,12 +65,12 @@ describe('Existing licence page', () => {
     })
     it.each([
       // no reference number param return first record
-      [{ permissions: [createPermission('0001'), createPermission('0002')] }, undefined, '0001'],
+      ['with no reference number parameter', { permissions: [createPermission('0001'), createPermission('0002')] }, undefined, '0001'],
       // unknown reference number, return blank record
-      [{ permissions: [createPermission('0001'), createPermission('0002')] }, '0099', null],
+      ['with unknown reference number', { permissions: [createPermission('0001'), createPermission('0002')] }, '0099', null],
       // multiple records, ensure second record returned
-      [{ permissions: [createPermission('0001'), createPermission('0002'), createPermission('0003')] }, '0002', '0002']
-    ])('returns the correct permission when a referenceNumber is supplied', async (existing, queryRef, expectedRef) => {
+      ['multiple permissions', { permissions: [createPermission('0001'), createPermission('0002'), createPermission('0003')] }, '0002', '0002']
+    ])('returns the correct permission: %s', async (title, existing, queryRef, expectedRef) => {
       const result = await getData(getSampleRequest(existing, {}, { referenceNumber: queryRef }))
       expect(result).toMatchObject(
         {
