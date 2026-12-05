@@ -17,7 +17,7 @@ const getUrl = request => {
   return new URL(uri, `${request.headers['x-forwarded-proto'] || request.server.info.protocol}:${request.info.host}`)
 }
 
-const getLanguage = url => (/\?.*lang=cy.*$/.test(url.search) ? 'cy' : 'en')
+const getLanguage = url => (/^.*\?.*lang=cy.*$/.test(url.search) ? 'cy' : 'en')
 
 const useStormPadlock = () => process.env.CHANNEL === 'telesales' && process.env.USE_STORM_PADLOCK === 'true'
 
