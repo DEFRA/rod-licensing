@@ -213,22 +213,24 @@ describe('agreed-handler', () => {
   describe('paid transaction journey', () => {
     describe('initial call - creates payment', () => {
       describe('posts to sales API and creates payment', () => {
-        let request, h
+        let mockTransactionSet, mockStatusSet, request, h
 
         beforeEach(async () => {
+          mockTransactionSet = jest.fn(async () => {})
+          mockStatusSet = jest.fn(async () => {})
           request = getMockRequest({
             cache: () => ({
               helpers: {
                 transaction: {
                   get: jest.fn(async () => ({ id: 'test-id', cost: 100, permissions: [] })),
-                  set: jest.fn(async () => {})
+                  set: mockTransactionSet
                 },
                 status: {
                   get: jest.fn(async () => ({
                     [COMPLETION_STATUS.agreed]: true,
                     [COMPLETION_STATUS.posted]: false
                   })),
-                  set: jest.fn(async () => {})
+                  set: mockStatusSet
                 }
               }
             })
@@ -259,6 +261,29 @@ describe('agreed-handler', () => {
 
         it('sends payment to GOV.UK Pay', () => {
           expect(sendPayment).toHaveBeenCalled()
+        })
+
+        it('caches the status', () => {
+          expect(mockStatusSet).toHaveBeenCalledWith(
+            expect.objectContaining({
+              [COMPLETION_STATUS.paymentCreated]: true
+            })
+          )
+        })
+
+        it('caches the transaction payment', () => {
+          expect(mockTransactionSet).toHaveBeenCalledWith(
+            expect.objectContaining({
+              payment: {
+                state: { status: 'created' },
+                payment_id: 'pay123',
+                payment_provider: 'worldpay',
+                created_date: '2024-01-01',
+                href: 'https://pay.gov.uk/payment',
+                self_href: 'https://api/payment'
+              }
+            })
+          )
         })
 
         it('redirects to payment page', () => {
