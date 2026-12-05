@@ -292,6 +292,18 @@ describe('preparePayment', () => {
 
       expect(result.authorisation_mode).toBe('moto_api')
     })
+
+    it('does not set return_url', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.return_url).toBe(undefined)
+    })
+
+    it('does not set return_url', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.language).toBe(undefined)
+    })
   })
 })
 

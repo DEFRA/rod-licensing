@@ -12,6 +12,11 @@ const getDescription = (transaction, request) => {
   }
 }
 
+const getUrl = request => {
+  const uri = addLanguageCodeToUri(request, AGREED.uri)
+  return new URL(uri, `${request.headers['x-forwarded-proto'] || request.server.info.protocol}:${request.info.host}`)
+}
+
 const getLanguage = url => (/\?.*lang=cy.*$/.test(url.search) ? 'cy' : 'en')
 
 const useStormPadlock = () => process.env.CHANNEL === 'telesales' && process.env.USE_STORM_PADLOCK === 'true'
@@ -45,21 +50,21 @@ const getAddressLine1 = licensee => (licensee.street ? `${licensee.premises} ${l
  * @returns {{reference: *, delayed_capture: boolean, amount: number, return_url: string, description: string}}
  */
 export const preparePayment = (request, transaction) => {
-  const uri = addLanguageCodeToUri(request, AGREED.uri)
-  const url = new URL(uri, `${request.headers['x-forwarded-proto'] || request.server.info.protocol}:${request.info.host}`)
-
   const result = {
-    return_url: url.href,
     amount: Math.round(transaction.cost * 100),
     reference: transaction.id,
     description: getDescription(transaction, request),
     delayed_capture: false,
-    moto: process.env.CHANNEL === 'telesales',
-    language: getLanguage(url)
+    moto: process.env.CHANNEL === 'telesales'
   }
 
   if (useStormPadlock()) {
     result.authorisation_mode = 'moto_api'
+  } else {
+    const url = getUrl(request)
+
+    result.language = getLanguage(url)
+    result.return_url = url.href
   }
 
   if (singleLicenceNonBobo(transaction)) {
