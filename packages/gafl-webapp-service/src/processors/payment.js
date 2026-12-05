@@ -11,6 +11,8 @@ const debug = db('webapp:payment-processors')
  */
 const getAddressLine1 = licensee => (licensee.street ? `${licensee.premises} ${licensee.street}` : `${licensee.premises}`)
 
+const useStormPadlock = () => process.env.CHANNEL === 'telesales' && process.env.USE_STORM_PADLOCK === 'true'
+
 /**
  * Create the payload for the payment creation post request
  * @param transaction
@@ -31,7 +33,10 @@ export const preparePayment = (request, transaction) => {
         : 'Multiple permits',
     delayed_capture: false,
     moto: process.env.CHANNEL === 'telesales',
-    language: /\?.*lang=cy.*$/.test(url.search) ? 'cy' : 'en'
+    language: /\?.*lang=cy.*$/.test(url.search) ? 'cy' : 'en',
+    ...(useStormPadlock() && {
+      authorisation_mode: 'moto_api'
+    })
   }
 
   if (transaction.permissions.length === 1 && transaction.permissions[0].isLicenceForYou) {
