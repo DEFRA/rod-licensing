@@ -236,6 +236,75 @@ describe('preparePayment', () => {
       expect(result.set_up_agreement).toBe(agreementId)
     })
   })
+
+  describe('if the channel is telesales but Storm Padlock is not toggled on', () => {
+    beforeEach(() => {
+      process.env.CHANNEL = 'telesales'
+      process.env.USE_STORM_PADLOCK = 'false'
+    })
+
+    it('sets moto to true', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.moto).toBe(true)
+    })
+
+    it('does not include authorisation_mode', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.authorisation_mode).toBe(undefined)
+    })
+  })
+
+  describe('if the Storm Padlock toggle is switched on but the channel is not telesales', () => {
+    beforeEach(() => {
+      process.env.USE_STORM_PADLOCK = 'true'
+      delete process.env.CHANNEL
+    })
+
+    it('sets moto to false', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.moto).toBe(false)
+    })
+
+    it('does not include authorisation_mode', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.authorisation_mode).toBe(undefined)
+    })
+  })
+
+  describe('if the channel is telesales and Storm Padlock toggle is switched on', () => {
+    beforeEach(() => {
+      process.env.CHANNEL = 'telesales'
+      process.env.USE_STORM_PADLOCK = 'true'
+    })
+
+    it('sets moto to true', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.moto).toBe(true)
+    })
+
+    it('sets authorisation_mode', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.authorisation_mode).toBe('moto_api')
+    })
+
+    it('does not set return_url', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.return_url).toBe(undefined)
+    })
+
+    it('does not set return_url', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.language).toBe(undefined)
+    })
+  })
 })
 
 describe('prepareRecurringPaymentAgreement', () => {

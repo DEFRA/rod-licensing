@@ -131,7 +131,8 @@ const createPayment = async (request, transaction, status) => {
     payment_provider: paymentResponse.payment_provider,
     created_date: paymentResponse.created_date,
     href: paymentResponse._links.next_url.href,
-    self_href: paymentResponse._links.self.href
+    self_href: paymentResponse._links.self.href,
+    one_time_token: paymentResponse._links.auth_url_post?.params?.one_time_token
   }
 
   status[COMPLETION_STATUS.paymentCreated] = true

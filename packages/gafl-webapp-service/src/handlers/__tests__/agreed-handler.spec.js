@@ -26,23 +26,52 @@ describe('agreed-handler', () => {
     jest.clearAllMocks()
   })
 
-  const getMockRequest = (overrides = {}) => {
-    const defaults = {
-      cache: () => ({
-        helpers: {
-          transaction: {
-            get: jest.fn(async () => ({ id: 'test-transaction-id', cost: 0, permissions: [] })),
-            set: jest.fn(async () => {})
-          },
-          status: {
-            get: jest.fn(async () => ({ [COMPLETION_STATUS.agreed]: true })),
-            set: jest.fn(async () => {})
-          }
+  const transactionWithoutCost = () =>
+    jest.fn(async () => ({
+      id: 'test-id',
+      cost: 0,
+      permissions: [{ licensee: {} }]
+    }))
+  const transactionWithCost = (payment = {}) =>
+    jest.fn(async () => ({
+      id: 'test-id',
+      cost: 100,
+      permissions: [{ licensee: {} }],
+      payment
+    }))
+
+  const statusAgreedButNotPosted = (overrides = {}) =>
+    jest.fn(async () => ({
+      [COMPLETION_STATUS.agreed]: true,
+      [COMPLETION_STATUS.posted]: false,
+      ...overrides
+    }))
+  const statusPaymentCreated = () =>
+    jest.fn(async () => ({
+      [COMPLETION_STATUS.agreed]: true,
+      [COMPLETION_STATUS.posted]: true,
+      [COMPLETION_STATUS.paymentCreated]: true
+    }))
+
+  const getMockRequest = ({
+    transactionGet = jest.fn(async () => {}),
+    transactionSet = jest.fn(async () => {}),
+    statusGet = jest.fn(async () => {}),
+    statusSet = jest.fn(async () => {})
+  } = {}) => ({
+    cache: () => ({
+      helpers: {
+        transaction: {
+          get: transactionGet,
+          set: transactionSet
+        },
+        status: {
+          get: statusGet,
+          set: statusSet
         }
-      })
-    }
-    return { ...defaults, ...overrides }
-  }
+      }
+    })
+  })
 
   const getMockResponseToolkit = () => ({
     redirect: jest.fn(uri => ({ uri })),
@@ -53,16 +82,8 @@ describe('agreed-handler', () => {
     describe('when agreed flag is not set', () => {
       it('throws a 403 Forbidden error', async () => {
         const request = getMockRequest({
-          cache: () => ({
-            helpers: {
-              transaction: {
-                get: jest.fn(async () => ({ id: 'test-id' }))
-              },
-              status: {
-                get: jest.fn(async () => ({ [COMPLETION_STATUS.agreed]: false }))
-              }
-            }
-          })
+          transactionGet: jest.fn(async () => ({ id: 'test-id' })),
+          statusGet: jest.fn(async () => ({ [COMPLETION_STATUS.agreed]: false }))
         })
         const h = getMockResponseToolkit()
 
@@ -73,23 +94,10 @@ describe('agreed-handler', () => {
     describe('when transaction has no id', () => {
       it('generates a new transaction id', async () => {
         const mockTransactionSet = jest.fn(async () => {})
-        const mockTransactionGet = jest.fn(async () => ({ cost: 0, permissions: [] }))
         const request = getMockRequest({
-          cache: () => ({
-            helpers: {
-              transaction: {
-                get: mockTransactionGet,
-                set: mockTransactionSet
-              },
-              status: {
-                get: jest.fn(async () => ({
-                  [COMPLETION_STATUS.agreed]: true,
-                  [COMPLETION_STATUS.posted]: false // Not posted yet, so sendToSalesApi will be called
-                })),
-                set: jest.fn(async () => {})
-              }
-            }
-          })
+          transactionGet: jest.fn(async () => ({ cost: 0, permissions: [] })),
+          transactionSet: mockTransactionSet,
+          statusGet: statusAgreedButNotPosted()
         })
         const h = getMockResponseToolkit()
 
@@ -111,38 +119,11 @@ describe('agreed-handler', () => {
 
   describe('zero-cost transaction journey', () => {
     describe('skips payment and goes straight to finalization', () => {
-      let mockStatusSet, request, h
-
-      beforeEach(async () => {
-        mockStatusSet = jest.fn(async () => {})
-        const mockTransactionSet = jest.fn(async () => {})
-        request = getMockRequest({
-          cache: () => ({
-            helpers: {
-              transaction: {
-                get: jest.fn(async () => ({
-                  id: 'test-id',
-                  cost: 0,
-                  permissions: [{ licensee: {} }]
-                })),
-                set: mockTransactionSet
-              },
-              status: {
-                get: jest.fn(async () => ({
-                  [COMPLETION_STATUS.agreed]: true,
-                  [COMPLETION_STATUS.posted]: false
-                })),
-                set: mockStatusSet
-              }
-            }
-          })
-        })
-        h = getMockResponseToolkit()
-
-        prepareApiTransactionPayload.mockResolvedValue({})
-        salesApi.createTransaction.mockResolvedValue({ cost: 0, permissions: [] })
-        prepareApiFinalisationPayload.mockResolvedValue({})
-        salesApi.finaliseTransaction.mockResolvedValue({
+      beforeEach(() => {
+        prepareApiTransactionPayload.mockResolvedValueOnce({})
+        salesApi.createTransaction.mockResolvedValueOnce({ cost: 0, permissions: [] })
+        prepareApiFinalisationPayload.mockResolvedValueOnce({})
+        salesApi.finaliseTransaction.mockResolvedValueOnce({
           permissions: [
             {
               referenceNumber: 'REF123',
@@ -153,11 +134,18 @@ describe('agreed-handler', () => {
             }
           ]
         })
-
-        await agreedHandler(request, h)
       })
 
-      it('sets posted and finalised status flags', () => {
+      it('sets posted and finalised status flags', async () => {
+        const mockStatusSet = jest.fn(async () => {})
+        const request = getMockRequest({
+          transactionGet: transactionWithoutCost(),
+          statusGet: statusAgreedButNotPosted(),
+          statusSet: mockStatusSet
+        })
+
+        await agreedHandler(request, getMockResponseToolkit())
+
         expect(mockStatusSet).toHaveBeenCalledWith(
           expect.objectContaining({
             [COMPLETION_STATUS.posted]: true,
@@ -166,45 +154,46 @@ describe('agreed-handler', () => {
         )
       })
 
-      it('redirects to order complete', () => {
-        expect(h.redirectWithLanguageCode).toHaveBeenCalledWith(ORDER_COMPLETE.uri)
+      it('redirects to order complete', async () => {
+        const request = getMockRequest({
+          transactionGet: transactionWithoutCost(),
+          statusGet: statusAgreedButNotPosted()
+        })
+        const toolkit = getMockResponseToolkit()
+
+        await agreedHandler(request, toolkit)
+
+        expect(toolkit.redirectWithLanguageCode).toHaveBeenCalledWith(ORDER_COMPLETE.uri)
       })
     })
 
     describe('does not create payment journal for zero-cost transaction', () => {
-      beforeEach(async () => {
-        const request = getMockRequest({
-          cache: () => ({
-            helpers: {
-              transaction: {
-                get: jest.fn(async () => ({ id: 'test-id', cost: 0, permissions: [{ licensee: {} }] })),
-                set: jest.fn(async () => {})
-              },
-              status: {
-                get: jest.fn(async () => ({
-                  [COMPLETION_STATUS.agreed]: true,
-                  [COMPLETION_STATUS.posted]: false
-                })),
-                set: jest.fn(async () => {})
-              }
-            }
-          })
-        })
-        const h = getMockResponseToolkit()
-
-        prepareApiTransactionPayload.mockResolvedValue({})
-        salesApi.createTransaction.mockResolvedValue({ cost: 0, permissions: [] })
-        prepareApiFinalisationPayload.mockResolvedValue({})
-        salesApi.finaliseTransaction.mockResolvedValue({ permissions: [{ licensee: {} }] })
-
-        await agreedHandler(request, h)
+      beforeEach(() => {
+        prepareApiTransactionPayload.mockResolvedValueOnce({})
+        salesApi.createTransaction.mockResolvedValueOnce({ cost: 0, permissions: [] })
+        prepareApiFinalisationPayload.mockResolvedValueOnce({})
+        salesApi.finaliseTransaction.mockResolvedValueOnce({ permissions: [{ licensee: {} }] })
       })
 
-      it('does not call createPaymentJournal', () => {
+      it('does not call createPaymentJournal', async () => {
+        const request = getMockRequest({
+          transactionGet: transactionWithoutCost(),
+          statusGet: statusAgreedButNotPosted()
+        })
+
+        await agreedHandler(request, getMockResponseToolkit())
+
         expect(salesApi.createPaymentJournal).not.toHaveBeenCalled()
       })
 
-      it('does not call updatePaymentJournal', () => {
+      it('does not call updatePaymentJournal', async () => {
+        const request = getMockRequest({
+          transactionGet: transactionWithoutCost(),
+          statusGet: statusAgreedButNotPosted()
+        })
+
+        await agreedHandler(request, getMockResponseToolkit())
+
         expect(salesApi.updatePaymentJournal).not.toHaveBeenCalled()
       })
     })
@@ -213,32 +202,11 @@ describe('agreed-handler', () => {
   describe('paid transaction journey', () => {
     describe('initial call - creates payment', () => {
       describe('posts to sales API and creates payment', () => {
-        let request, h
-
-        beforeEach(async () => {
-          request = getMockRequest({
-            cache: () => ({
-              helpers: {
-                transaction: {
-                  get: jest.fn(async () => ({ id: 'test-id', cost: 100, permissions: [] })),
-                  set: jest.fn(async () => {})
-                },
-                status: {
-                  get: jest.fn(async () => ({
-                    [COMPLETION_STATUS.agreed]: true,
-                    [COMPLETION_STATUS.posted]: false
-                  })),
-                  set: jest.fn(async () => {})
-                }
-              }
-            })
-          })
-          h = getMockResponseToolkit()
-
-          prepareApiTransactionPayload.mockResolvedValue({})
-          salesApi.createTransaction.mockResolvedValue({ cost: 100, permissions: [] })
-          preparePayment.mockReturnValue({})
-          sendPayment.mockResolvedValue({
+        const setUpTransactionMocks = (paymentResponseOverrides = {}) => {
+          prepareApiTransactionPayload.mockResolvedValueOnce({})
+          salesApi.createTransaction.mockResolvedValueOnce({ cost: 100, permissions: [] })
+          preparePayment.mockReturnValueOnce({})
+          sendPayment.mockResolvedValueOnce({
             payment_id: 'pay123',
             created_date: '2024-01-01',
             state: { status: 'created' },
@@ -246,43 +214,154 @@ describe('agreed-handler', () => {
             _links: {
               next_url: { href: 'https://pay.gov.uk/payment' },
               self: { href: 'https://api/payment' }
-            }
+            },
+            ...paymentResponseOverrides
           })
-          salesApi.getPaymentJournal.mockResolvedValue(false)
+          salesApi.getPaymentJournal.mockResolvedValueOnce(false)
+        }
 
-          await agreedHandler(request, h)
-        })
+        it('posts transaction to sales API', async () => {
+          setUpTransactionMocks()
+          const request = getMockRequest({
+            transactionGet: transactionWithCost(),
+            statusGet: statusAgreedButNotPosted()
+          })
 
-        it('posts transaction to sales API', () => {
+          await agreedHandler(request, getMockResponseToolkit())
           expect(salesApi.createTransaction).toHaveBeenCalled()
         })
 
-        it('sends payment to GOV.UK Pay', () => {
+        it('sends payment to GOV.UK Pay', async () => {
+          setUpTransactionMocks()
+          const request = getMockRequest({
+            transactionGet: transactionWithCost(),
+            statusGet: statusAgreedButNotPosted()
+          })
+
+          await agreedHandler(request, getMockResponseToolkit())
           expect(sendPayment).toHaveBeenCalled()
         })
 
-        it('redirects to payment page', () => {
-          expect(h.redirect).toHaveBeenCalledWith('https://pay.gov.uk/payment')
+        it('caches the status', async () => {
+          setUpTransactionMocks()
+          const mockStatusSet = jest.fn(async () => {})
+          const request = getMockRequest({
+            transactionGet: transactionWithCost(),
+            statusGet: statusAgreedButNotPosted(),
+            statusSet: mockStatusSet
+          })
+
+          await agreedHandler(request, getMockResponseToolkit())
+
+          expect(mockStatusSet).toHaveBeenCalledWith(
+            expect.objectContaining({
+              [COMPLETION_STATUS.paymentCreated]: true
+            })
+          )
+        })
+
+        it('caches the transaction payment', async () => {
+          const expectedPaymentData = {
+            state: { status: Symbol('status') },
+            payment_id: Symbol('payment_id'),
+            payment_provider: Symbol('payment_provider'),
+            created_date: Symbol('created_data'),
+            _links: {
+              next_url: {
+                href: Symbol('href')
+              },
+              self: {
+                href: Symbol('self_href')
+              }
+            }
+          }
+          setUpTransactionMocks(expectedPaymentData)
+
+          const mockTransactionSet = jest.fn(async () => {})
+          const request = getMockRequest({
+            transactionGet: transactionWithCost(),
+            transactionSet: mockTransactionSet,
+            statusGet: statusAgreedButNotPosted()
+          })
+          await agreedHandler(request, getMockResponseToolkit())
+
+          expect(mockTransactionSet).toHaveBeenCalledWith(
+            expect.objectContaining({
+              payment: {
+                state: expectedPaymentData.state,
+                payment_id: expectedPaymentData.payment_id,
+                payment_provider: expectedPaymentData.payment_provider,
+                created_date: expectedPaymentData.created_date,
+                href: expectedPaymentData._links.next_url.href,
+                self_href: expectedPaymentData._links.self.href
+              }
+            })
+          )
+        })
+
+        it('caches the one_time_token when provided', async () => {
+          const expectedPaymentData = {
+            state: { status: Symbol('status') },
+            payment_id: Symbol('payment_id'),
+            payment_provider: Symbol('payment_provider'),
+            created_date: Symbol('created_data'),
+            _links: {
+              auth_url_post: {
+                params: {
+                  one_time_token: Symbol('one_time_token')
+                }
+              },
+              next_url: {
+                href: Symbol('href')
+              },
+              self: {
+                href: Symbol('self_href')
+              }
+            }
+          }
+          setUpTransactionMocks(expectedPaymentData)
+
+          const mockTransactionSet = jest.fn(async () => {})
+          const request = getMockRequest({
+            transactionGet: transactionWithCost(),
+            transactionSet: mockTransactionSet,
+            statusGet: statusAgreedButNotPosted()
+          })
+          await agreedHandler(request, getMockResponseToolkit())
+
+          expect(mockTransactionSet).toHaveBeenCalledWith(
+            expect.objectContaining({
+              payment: {
+                state: expectedPaymentData.state,
+                payment_id: expectedPaymentData.payment_id,
+                payment_provider: expectedPaymentData.payment_provider,
+                created_date: expectedPaymentData.created_date,
+                href: expectedPaymentData._links.next_url.href,
+                self_href: expectedPaymentData._links.self.href,
+                one_time_token: expectedPaymentData._links.auth_url_post?.params?.one_time_token
+              }
+            })
+          )
+        })
+
+        it('redirects to payment page', async () => {
+          setUpTransactionMocks()
+          const request = getMockRequest({
+            transactionGet: transactionWithCost(),
+            statusGet: statusAgreedButNotPosted()
+          })
+          const toolkit = getMockResponseToolkit()
+
+          await agreedHandler(request, toolkit)
+
+          expect(toolkit.redirect).toHaveBeenCalledWith('https://pay.gov.uk/payment')
         })
       })
 
       it('creates payment journal when it does not exist', async () => {
         const request = getMockRequest({
-          cache: () => ({
-            helpers: {
-              transaction: {
-                get: jest.fn(async () => ({ id: 'test-id', cost: 100, permissions: [] })),
-                set: jest.fn(async () => {})
-              },
-              status: {
-                get: jest.fn(async () => ({
-                  [COMPLETION_STATUS.agreed]: true,
-                  [COMPLETION_STATUS.posted]: false
-                })),
-                set: jest.fn(async () => {})
-              }
-            }
-          })
+          transactionGet: transactionWithCost(),
+          statusGet: statusAgreedButNotPosted()
         })
         const h = getMockResponseToolkit()
 
@@ -308,42 +387,28 @@ describe('agreed-handler', () => {
       })
 
       describe('updates payment journal when it already exists', () => {
-        beforeEach(async () => {
-          const request = getMockRequest({
-            cache: () => ({
-              helpers: {
-                transaction: {
-                  get: jest.fn(async () => ({ id: 'test-id', cost: 100, permissions: [] })),
-                  set: jest.fn(async () => {})
-                },
-                status: {
-                  get: jest.fn(async () => ({
-                    [COMPLETION_STATUS.agreed]: true,
-                    [COMPLETION_STATUS.posted]: false
-                  })),
-                  set: jest.fn(async () => {})
-                }
-              }
-            })
-          })
-          const h = getMockResponseToolkit()
-
-          prepareApiTransactionPayload.mockResolvedValue({})
-          salesApi.createTransaction.mockResolvedValue({ cost: 100, permissions: [] })
-          preparePayment.mockReturnValue({})
-          sendPayment.mockResolvedValue({
+        beforeEach(() => {
+          prepareApiTransactionPayload.mockResolvedValueOnce({})
+          salesApi.createTransaction.mockResolvedValueOnce({ cost: 100, permissions: [] })
+          preparePayment.mockReturnValueOnce({})
+          sendPayment.mockResolvedValueOnce({
             payment_id: 'pay456',
             created_date: '2024-01-02T10:00:00Z',
             state: {},
             payment_provider: 'worldpay',
             _links: { next_url: { href: 'url' }, self: { href: 'self' } }
           })
-          salesApi.getPaymentJournal.mockResolvedValue(true)
-
-          await agreedHandler(request, h)
+          salesApi.getPaymentJournal.mockResolvedValueOnce(true)
         })
 
-        it('updates the payment journal', () => {
+        it('updates the payment journal', async () => {
+          const request = getMockRequest({
+            transactionGet: transactionWithCost(),
+            statusGet: statusAgreedButNotPosted()
+          })
+
+          await agreedHandler(request, getMockResponseToolkit())
+
           expect(salesApi.updatePaymentJournal).toHaveBeenCalledWith('test-id', {
             paymentReference: 'pay456',
             paymentTimestamp: '2024-01-02T10:00:00Z',
@@ -351,47 +416,26 @@ describe('agreed-handler', () => {
           })
         })
 
-        it('does not create a new payment journal', () => {
+        it('does not create a new payment journal', async () => {
+          const request = getMockRequest({
+            transactionGet: transactionWithCost(),
+            statusGet: statusAgreedButNotPosted()
+          })
+
+          await agreedHandler(request, getMockResponseToolkit())
+
           expect(salesApi.createPaymentJournal).not.toHaveBeenCalled()
         })
       })
     })
 
     describe('return from payment - successful payment', () => {
-      let mockStatusSet, request, h
-
-      beforeEach(async () => {
-        mockStatusSet = jest.fn(async () => {})
-        request = getMockRequest({
-          cache: () => ({
-            helpers: {
-              transaction: {
-                get: jest.fn(async () => ({
-                  id: 'test-id',
-                  cost: 100,
-                  permissions: [{ licensee: {} }],
-                  payment: { payment_id: 'pay123' }
-                })),
-                set: jest.fn(async () => {})
-              },
-              status: {
-                get: jest.fn(async () => ({
-                  [COMPLETION_STATUS.agreed]: true,
-                  [COMPLETION_STATUS.posted]: true,
-                  [COMPLETION_STATUS.paymentCreated]: true
-                })),
-                set: mockStatusSet
-              }
-            }
-          })
-        })
-        h = getMockResponseToolkit()
-
-        getPaymentStatus.mockResolvedValue({
+      beforeEach(() => {
+        getPaymentStatus.mockResolvedValueOnce({
           state: { status: 'success', finished: true }
         })
-        prepareApiFinalisationPayload.mockResolvedValue({})
-        salesApi.finaliseTransaction.mockResolvedValue({
+        prepareApiFinalisationPayload.mockResolvedValueOnce({})
+        salesApi.finaliseTransaction.mockResolvedValueOnce({
           permissions: [
             {
               referenceNumber: 'REF123',
@@ -402,11 +446,18 @@ describe('agreed-handler', () => {
             }
           ]
         })
-
-        await agreedHandler(request, h)
       })
 
-      it('sets paymentCompleted and finalised status flags', () => {
+      it('sets paymentCompleted and finalised status flags', async () => {
+        const mockStatusSet = jest.fn(async () => {})
+        const request = getMockRequest({
+          transactionGet: transactionWithCost({ payment_id: 'pay123' }),
+          statusGet: statusPaymentCreated(),
+          statusSet: mockStatusSet
+        })
+
+        await agreedHandler(request, getMockResponseToolkit())
+
         expect(mockStatusSet).toHaveBeenCalledWith(
           expect.objectContaining({
             [COMPLETION_STATUS.paymentCompleted]: true,
@@ -415,58 +466,53 @@ describe('agreed-handler', () => {
         )
       })
 
-      it('updates payment journal as completed', () => {
+      it('updates payment journal as completed', async () => {
+        const request = getMockRequest({
+          transactionGet: transactionWithCost({ payment_id: 'pay123' }),
+          statusGet: statusPaymentCreated()
+        })
+
+        await agreedHandler(request, getMockResponseToolkit())
+
         expect(salesApi.updatePaymentJournal).toHaveBeenCalledWith('test-id', {
           paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.Completed
         })
       })
 
-      it('redirects to order complete', () => {
-        expect(h.redirectWithLanguageCode).toHaveBeenCalledWith(ORDER_COMPLETE.uri)
+      it('redirects to order complete', async () => {
+        const request = getMockRequest({
+          transactionGet: transactionWithCost({ payment_id: 'pay123' }),
+          statusGet: statusPaymentCreated()
+        })
+        const toolkit = getMockResponseToolkit()
+
+        await agreedHandler(request, toolkit)
+
+        expect(toolkit.redirectWithLanguageCode).toHaveBeenCalledWith(ORDER_COMPLETE.uri)
       })
     })
 
     describe('return from payment - cancelled payment', () => {
-      let mockStatusSet, request, h
-
-      beforeEach(async () => {
-        mockStatusSet = jest.fn(async () => {})
-        request = getMockRequest({
-          cache: () => ({
-            helpers: {
-              transaction: {
-                get: jest.fn(async () => ({
-                  id: 'test-id',
-                  cost: 100,
-                  payment: { payment_id: 'pay123' }
-                })),
-                set: jest.fn(async () => {})
-              },
-              status: {
-                get: jest.fn(async () => ({
-                  [COMPLETION_STATUS.agreed]: true,
-                  [COMPLETION_STATUS.posted]: true,
-                  [COMPLETION_STATUS.paymentCreated]: true
-                })),
-                set: mockStatusSet
-              }
-            }
-          })
-        })
-        h = getMockResponseToolkit()
-
-        getPaymentStatus.mockResolvedValue({
+      beforeEach(() => {
+        getPaymentStatus.mockResolvedValueOnce({
           state: {
             status: 'cancelled',
             finished: true,
             code: GOVUK_PAY_ERROR_STATUS_CODES.USER_CANCELLED
           }
         })
-
-        await agreedHandler(request, h)
       })
 
-      it('sets paymentCancelled status flag', () => {
+      it('sets paymentCancelled status flag', async () => {
+        const mockStatusSet = jest.fn(async () => {})
+        const request = getMockRequest({
+          transactionGet: transactionWithCost({ payment_id: 'pay123' }),
+          statusGet: statusPaymentCreated(),
+          statusSet: mockStatusSet
+        })
+
+        await agreedHandler(request, getMockResponseToolkit())
+
         expect(mockStatusSet).toHaveBeenCalledWith(
           expect.objectContaining({
             [COMPLETION_STATUS.paymentCancelled]: true
@@ -474,14 +520,29 @@ describe('agreed-handler', () => {
         )
       })
 
-      it('updates payment journal as cancelled', () => {
+      it('updates payment journal as cancelled', async () => {
+        const request = getMockRequest({
+          transactionGet: transactionWithCost({ payment_id: 'pay123' }),
+          statusGet: statusPaymentCreated()
+        })
+
+        await agreedHandler(request, getMockResponseToolkit())
+
         expect(salesApi.updatePaymentJournal).toHaveBeenCalledWith('test-id', {
           paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.Cancelled
         })
       })
 
-      it('redirects to payment cancelled page', () => {
-        expect(h.redirectWithLanguageCode).toHaveBeenCalledWith(PAYMENT_CANCELLED.uri)
+      it('redirects to payment cancelled page', async () => {
+        const request = getMockRequest({
+          transactionGet: transactionWithCost({ payment_id: 'pay123' }),
+          statusGet: statusPaymentCreated()
+        })
+        const toolkit = getMockResponseToolkit()
+
+        await agreedHandler(request, toolkit)
+
+        expect(toolkit.redirectWithLanguageCode).toHaveBeenCalledWith(PAYMENT_CANCELLED.uri)
       })
     })
 
@@ -489,43 +550,23 @@ describe('agreed-handler', () => {
       describe.each([
         ['expired', GOVUK_PAY_ERROR_STATUS_CODES.EXPIRED],
         ['rejected', GOVUK_PAY_ERROR_STATUS_CODES.REJECTED]
-      ])('when payment is %s', (description, code) => {
-        let mockStatusSet, request, h
-
-        beforeEach(async () => {
-          mockStatusSet = jest.fn(async () => {})
-          request = getMockRequest({
-            cache: () => ({
-              helpers: {
-                transaction: {
-                  get: jest.fn(async () => ({
-                    id: 'test-id',
-                    cost: 100,
-                    payment: { payment_id: 'pay123' }
-                  })),
-                  set: jest.fn(async () => {})
-                },
-                status: {
-                  get: jest.fn(async () => ({
-                    [COMPLETION_STATUS.agreed]: true,
-                    [COMPLETION_STATUS.posted]: true,
-                    [COMPLETION_STATUS.paymentCreated]: true
-                  })),
-                  set: mockStatusSet
-                }
-              }
-            })
-          })
-          h = getMockResponseToolkit()
-
-          getPaymentStatus.mockResolvedValue({
+      ])('when payment is %s', (_description, code) => {
+        beforeEach(() => {
+          getPaymentStatus.mockResolvedValueOnce({
             state: { status: 'failed', finished: true, code }
           })
-
-          await agreedHandler(request, h)
         })
 
-        it('sets paymentFailed status flag', () => {
+        it('sets paymentFailed status flag', async () => {
+          const mockStatusSet = jest.fn(async () => {})
+          const request = getMockRequest({
+            transactionGet: transactionWithCost({ payment_id: 'pay123' }),
+            statusGet: statusPaymentCreated(),
+            statusSet: mockStatusSet
+          })
+
+          await agreedHandler(request, getMockResponseToolkit())
+
           expect(mockStatusSet).toHaveBeenCalledWith(
             expect.objectContaining({
               [COMPLETION_STATUS.paymentFailed]: true
@@ -533,54 +574,49 @@ describe('agreed-handler', () => {
           )
         })
 
-        it('updates payment journal as failed', () => {
+        it('updates payment journal as failed', async () => {
+          const request = getMockRequest({
+            transactionGet: transactionWithCost({ payment_id: 'pay123' }),
+            statusGet: statusPaymentCreated()
+          })
+
+          await agreedHandler(request, getMockResponseToolkit())
+
           expect(salesApi.updatePaymentJournal).toHaveBeenCalledWith('test-id', {
             paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.Failed
           })
         })
 
-        it('redirects to payment failed page', () => {
-          expect(h.redirectWithLanguageCode).toHaveBeenCalledWith(PAYMENT_FAILED.uri)
+        it('redirects to payment failed page', async () => {
+          const request = getMockRequest({
+            transactionGet: transactionWithCost({ payment_id: 'pay123' }),
+            statusGet: statusPaymentCreated()
+          })
+          const toolkit = getMockResponseToolkit()
+
+          await agreedHandler(request, toolkit)
+
+          expect(toolkit.redirectWithLanguageCode).toHaveBeenCalledWith(PAYMENT_FAILED.uri)
         })
       })
 
       describe('when status is error', () => {
-        let mockStatusSet, request, h
-
-        beforeEach(async () => {
-          mockStatusSet = jest.fn(async () => {})
-          request = getMockRequest({
-            cache: () => ({
-              helpers: {
-                transaction: {
-                  get: jest.fn(async () => ({
-                    id: 'test-id',
-                    cost: 100,
-                    payment: { payment_id: 'pay123' }
-                  })),
-                  set: jest.fn(async () => {})
-                },
-                status: {
-                  get: jest.fn(async () => ({
-                    [COMPLETION_STATUS.agreed]: true,
-                    [COMPLETION_STATUS.posted]: true,
-                    [COMPLETION_STATUS.paymentCreated]: true
-                  })),
-                  set: mockStatusSet
-                }
-              }
-            })
-          })
-          h = getMockResponseToolkit()
-
-          getPaymentStatus.mockResolvedValue({
+        beforeEach(() => {
+          getPaymentStatus.mockResolvedValueOnce({
             state: { status: 'error', finished: true, code: 'P0050' }
           })
-
-          await agreedHandler(request, h)
         })
 
-        it('sets paymentFailed status flag', () => {
+        it('sets paymentFailed status flag', async () => {
+          const mockStatusSet = jest.fn(async () => {})
+          const request = getMockRequest({
+            transactionGet: transactionWithCost({ payment_id: 'pay123' }),
+            statusGet: statusPaymentCreated(),
+            statusSet: mockStatusSet
+          })
+
+          await agreedHandler(request, getMockResponseToolkit())
+
           expect(mockStatusSet).toHaveBeenCalledWith(
             expect.objectContaining({
               [COMPLETION_STATUS.paymentFailed]: true
@@ -588,61 +624,59 @@ describe('agreed-handler', () => {
           )
         })
 
-        it('redirects to payment failed page', () => {
-          expect(h.redirectWithLanguageCode).toHaveBeenCalledWith(PAYMENT_FAILED.uri)
+        it('redirects to payment failed page', async () => {
+          const request = getMockRequest({
+            transactionGet: transactionWithCost({ payment_id: 'pay123' }),
+            statusGet: statusPaymentCreated()
+          })
+          const toolkit = getMockResponseToolkit()
+
+          await agreedHandler(request, toolkit)
+
+          expect(toolkit.redirectWithLanguageCode).toHaveBeenCalledWith(PAYMENT_FAILED.uri)
         })
       })
     })
   })
 
   describe('recurring payment flow', () => {
-    let mockStatusSet, mockTransactionSet, request, h
-
-    beforeEach(async () => {
-      mockStatusSet = jest.fn(async () => {})
-      mockTransactionSet = jest.fn(async () => {})
-      request = getMockRequest({
-        cache: () => ({
-          helpers: {
-            transaction: {
-              get: jest.fn(async () => ({ id: 'test-id', cost: 100, permissions: [] })),
-              set: mockTransactionSet
-            },
-            status: {
-              get: jest.fn(async () => ({
-                [COMPLETION_STATUS.agreed]: true,
-                [COMPLETION_STATUS.posted]: false,
-                [RECURRING_PAYMENT]: true
-              })),
-              set: mockStatusSet
-            }
-          }
-        })
-      })
-      h = getMockResponseToolkit()
-
-      prepareRecurringPaymentAgreement.mockResolvedValue({})
-      sendRecurringPayment.mockResolvedValue({ agreement_id: 'agr123' })
-      prepareApiTransactionPayload.mockResolvedValue({})
-      salesApi.createTransaction.mockResolvedValue({ cost: 100, permissions: [] })
-      preparePayment.mockReturnValue({})
-      sendPayment.mockResolvedValue({
+    beforeEach(() => {
+      prepareRecurringPaymentAgreement.mockResolvedValueOnce({})
+      sendRecurringPayment.mockResolvedValueOnce({ agreement_id: 'agr123' })
+      prepareApiTransactionPayload.mockResolvedValueOnce({})
+      salesApi.createTransaction.mockResolvedValueOnce({ cost: 100, permissions: [] })
+      preparePayment.mockReturnValueOnce({})
+      sendPayment.mockResolvedValueOnce({
         payment_id: 'pay123',
         created_date: '2024-01-01',
         state: {},
         payment_provider: 'worldpay',
         _links: { next_url: { href: 'url' }, self: { href: 'self' } }
       })
-      salesApi.getPaymentJournal.mockResolvedValue(false)
-
-      await agreedHandler(request, h)
+      salesApi.getPaymentJournal.mockResolvedValueOnce(false)
     })
 
-    it('sends recurring payment agreement', () => {
+    it('sends recurring payment agreement', async () => {
+      const request = getMockRequest({
+        transactionGet: transactionWithCost(),
+        statusGet: statusAgreedButNotPosted({ [RECURRING_PAYMENT]: true })
+      })
+
+      await agreedHandler(request, getMockResponseToolkit())
+
       expect(sendRecurringPayment).toHaveBeenCalled()
     })
 
-    it('sets recurringAgreement status flag', () => {
+    it('sets recurringAgreement status flag', async () => {
+      const mockStatusSet = jest.fn(async () => {})
+      const request = getMockRequest({
+        transactionGet: transactionWithCost(),
+        statusGet: statusAgreedButNotPosted({ [RECURRING_PAYMENT]: true }),
+        statusSet: mockStatusSet
+      })
+
+      await agreedHandler(request, getMockResponseToolkit())
+
       expect(mockStatusSet).toHaveBeenCalledWith(
         expect.objectContaining({
           [COMPLETION_STATUS.recurringAgreement]: true
@@ -650,7 +684,16 @@ describe('agreed-handler', () => {
       )
     })
 
-    it('stores agreement ID in transaction', () => {
+    it('stores agreement ID in transaction', async () => {
+      const mockTransactionSet = jest.fn(async () => {})
+      const request = getMockRequest({
+        transactionGet: transactionWithCost(),
+        transactionSet: mockTransactionSet,
+        statusGet: statusAgreedButNotPosted({ [RECURRING_PAYMENT]: true })
+      })
+
+      await agreedHandler(request, getMockResponseToolkit())
+
       expect(mockTransactionSet).toHaveBeenCalledWith(
         expect.objectContaining({
           agreementId: 'agr123'
@@ -658,45 +701,48 @@ describe('agreed-handler', () => {
       )
     })
 
-    it('sends payment with recurring flag', () => {
+    it('sends payment with recurring flag', async () => {
+      const request = getMockRequest({
+        transactionGet: transactionWithCost(),
+        statusGet: statusAgreedButNotPosted({ [RECURRING_PAYMENT]: true })
+      })
+
+      await agreedHandler(request, getMockResponseToolkit())
+
       expect(sendPayment).toHaveBeenCalledWith(expect.anything(), true)
     })
   })
 
   describe('idempotency', () => {
     describe('when already finalised', () => {
-      let request, h
+      const statusFinalised = () =>
+        jest.fn(async () => ({
+          [COMPLETION_STATUS.agreed]: true,
+          [COMPLETION_STATUS.posted]: true,
+          [COMPLETION_STATUS.finalised]: true
+        }))
 
-      beforeEach(async () => {
-        request = getMockRequest({
-          cache: () => ({
-            helpers: {
-              transaction: {
-                get: jest.fn(async () => ({ id: 'test-id', cost: 0, permissions: [] })),
-                set: jest.fn(async () => {})
-              },
-              status: {
-                get: jest.fn(async () => ({
-                  [COMPLETION_STATUS.agreed]: true,
-                  [COMPLETION_STATUS.posted]: true,
-                  [COMPLETION_STATUS.finalised]: true
-                })),
-                set: jest.fn(async () => {})
-              }
-            }
-          })
+      it('does not call finaliseTransaction', async () => {
+        const request = getMockRequest({
+          transactionGet: transactionWithoutCost(),
+          statusGet: statusFinalised()
         })
-        h = getMockResponseToolkit()
 
-        await agreedHandler(request, h)
-      })
+        await agreedHandler(request, getMockResponseToolkit())
 
-      it('does not call finaliseTransaction', () => {
         expect(salesApi.finaliseTransaction).not.toHaveBeenCalled()
       })
 
-      it('redirects to order complete', () => {
-        expect(h.redirectWithLanguageCode).toHaveBeenCalledWith(ORDER_COMPLETE.uri)
+      it('redirects to order complete', async () => {
+        const request = getMockRequest({
+          transactionGet: transactionWithoutCost(),
+          statusGet: statusFinalised()
+        })
+        const toolkit = getMockResponseToolkit()
+
+        await agreedHandler(request, toolkit)
+
+        expect(toolkit.redirectWithLanguageCode).toHaveBeenCalledWith(ORDER_COMPLETE.uri)
       })
     })
   })
@@ -704,21 +750,8 @@ describe('agreed-handler', () => {
   describe('error handling', () => {
     it('throws error when sales API fails', async () => {
       const request = getMockRequest({
-        cache: () => ({
-          helpers: {
-            transaction: {
-              get: jest.fn(async () => ({ id: 'test-id', cost: 0, permissions: [] })),
-              set: jest.fn(async () => {})
-            },
-            status: {
-              get: jest.fn(async () => ({
-                [COMPLETION_STATUS.agreed]: true,
-                [COMPLETION_STATUS.posted]: false
-              })),
-              set: jest.fn(async () => {})
-            }
-          }
-        })
+        transactionGet: transactionWithoutCost(),
+        statusGet: statusAgreedButNotPosted()
       })
       const h = getMockResponseToolkit()
 
@@ -730,26 +763,8 @@ describe('agreed-handler', () => {
 
     it('throws forbidden error when payment is not finished', async () => {
       const request = getMockRequest({
-        cache: () => ({
-          helpers: {
-            transaction: {
-              get: jest.fn(async () => ({
-                id: 'test-id',
-                cost: 100,
-                payment: { payment_id: 'pay123' }
-              })),
-              set: jest.fn(async () => {})
-            },
-            status: {
-              get: jest.fn(async () => ({
-                [COMPLETION_STATUS.agreed]: true,
-                [COMPLETION_STATUS.posted]: true,
-                [COMPLETION_STATUS.paymentCreated]: true
-              })),
-              set: jest.fn(async () => {})
-            }
-          }
-        })
+        transactionGet: transactionWithCost({ payment_id: 'pay123' }),
+        statusGet: statusPaymentCreated()
       })
       const h = getMockResponseToolkit()
 
@@ -769,12 +784,8 @@ describe('agreed-handler', () => {
     ])('redirects to the controller when %s', async (_, transaction, status) => {
       const h = getMockResponseToolkit()
       const request = getMockRequest({
-        cache: () => ({
-          helpers: {
-            transaction: { get: async () => transaction },
-            status: { get: async () => status }
-          }
-        })
+        transactionGet: async () => transaction,
+        statusGet: async () => status
       })
       await agreedHandler(request, h)
       expect(h.redirectWithLanguageCode).toHaveBeenCalledWith(CONTROLLER.uri)
