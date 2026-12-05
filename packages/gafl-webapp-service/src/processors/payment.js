@@ -4,14 +4,39 @@ import { licenceTypeAndLengthDisplay } from './licence-type-display.js'
 import { addLanguageCodeToUri } from '../processors/uri-helper.js'
 const debug = db('webapp:payment-processors')
 
-/**
- * Only include street if a value is provided
- * @param {Object} licensee
- * @returns {String}
- */
-const getAddressLine1 = licensee => (licensee.street ? `${licensee.premises} ${licensee.street}` : `${licensee.premises}`)
+const getDescription = (transaction, request) => {
+  if (transaction.permissions.length === 1) {
+    return licenceTypeAndLengthDisplay(transaction.permissions[0], request.i18n.getCatalog())
+  } else {
+    return 'Multiple permits'
+  }
+}
+
+const getLanguage = url => (/\?.*lang=cy.*$/.test(url.search) ? 'cy' : 'en')
 
 const useStormPadlock = () => process.env.CHANNEL === 'telesales' && process.env.USE_STORM_PADLOCK === 'true'
+
+const singleLicenceNonBobo = transaction => {
+  return transaction.permissions.length === 1 && transaction.permissions[0].isLicenceForYou
+}
+
+const getCardholderDetails = licensee => {
+  const details = {
+    cardholder_name: `${licensee.firstName} ${licensee.lastName}`,
+    billing_address: {
+      line1: getAddressLine1(licensee),
+      postcode: licensee.postcode,
+      city: licensee.town,
+      country: licensee.countryCode
+    }
+  }
+  if (licensee.locality) {
+    details.billing_address.line2 = licensee.locality
+  }
+  return details
+}
+
+const getAddressLine1 = licensee => (licensee.street ? `${licensee.premises} ${licensee.street}` : `${licensee.premises}`)
 
 /**
  * Create the payload for the payment creation post request
@@ -27,32 +52,19 @@ export const preparePayment = (request, transaction) => {
     return_url: url.href,
     amount: Math.round(transaction.cost * 100),
     reference: transaction.id,
-    description:
-      transaction.permissions.length === 1
-        ? licenceTypeAndLengthDisplay(transaction.permissions[0], request.i18n.getCatalog())
-        : 'Multiple permits',
+    description: getDescription(transaction, request),
     delayed_capture: false,
     moto: process.env.CHANNEL === 'telesales',
-    language: /\?.*lang=cy.*$/.test(url.search) ? 'cy' : 'en',
-    ...(useStormPadlock() && {
-      authorisation_mode: 'moto_api'
-    })
+    language: getLanguage(url)
   }
 
-  if (transaction.permissions.length === 1 && transaction.permissions[0].isLicenceForYou) {
+  if (useStormPadlock()) {
+    result.authorisation_mode = 'moto_api'
+  }
+
+  if (singleLicenceNonBobo(transaction)) {
     result.email = transaction.permissions[0].licensee.email
-    result.prefilled_cardholder_details = {
-      cardholder_name: `${transaction.permissions[0].licensee.firstName} ${transaction.permissions[0].licensee.lastName}`,
-      billing_address: {
-        line1: getAddressLine1(transaction.permissions[0].licensee),
-        postcode: transaction.permissions[0].licensee.postcode,
-        city: transaction.permissions[0].licensee.town,
-        country: transaction.permissions[0].licensee.countryCode
-      }
-    }
-    if (transaction.permissions[0].licensee.locality) {
-      result.prefilled_cardholder_details.billing_address.line2 = transaction.permissions[0].licensee.locality
-    }
+    result.prefilled_cardholder_details = getCardholderDetails(transaction.permissions[0].licensee)
   }
 
   if (transaction.agreementId) {
