@@ -299,6 +299,51 @@ describe('agreed-handler', () => {
           )
         })
 
+        it('caches the one_time_token when provided', async () => {
+          const expectedPaymentData = {
+            state: { status: Symbol('status') },
+            payment_id: Symbol('payment_id'),
+            payment_provider: Symbol('payment_provider'),
+            created_date: Symbol('created_data'),
+            _links: {
+              auth_url_post: {
+                params: {
+                  one_time_token: Symbol('one_time_token')
+                }
+              },
+              next_url: {
+                href: Symbol('href')
+              },
+              self: {
+                href: Symbol('self_href')
+              }
+            }
+          }
+          setUpTransactionMocks(expectedPaymentData)
+
+          const mockTransactionSet = jest.fn(async () => {})
+          const request = getMockRequest({
+            transactionGet: transactionWithCost(),
+            transactionSet: mockTransactionSet,
+            statusGet: statusAgreedButNotPosted()
+          })
+          await agreedHandler(request, getMockResponseToolkit())
+
+          expect(mockTransactionSet).toHaveBeenCalledWith(
+            expect.objectContaining({
+              payment: {
+                state: expectedPaymentData.state,
+                payment_id: expectedPaymentData.payment_id,
+                payment_provider: expectedPaymentData.payment_provider,
+                created_date: expectedPaymentData.created_date,
+                href: expectedPaymentData._links.next_url.href,
+                self_href: expectedPaymentData._links.self.href,
+                one_time_token: expectedPaymentData._links.auth_url_post?.params?.one_time_token
+              }
+            })
+          )
+        })
+
         it('redirects to payment page', async () => {
           setUpTransactionMocks()
           const request = getMockRequest({
