@@ -7,7 +7,7 @@ import {
   mockStagedTransactionRecord
 } from '../../../__mocks__/test-data.js'
 import { TRANSACTION_STAGING_TABLE, TRANSACTION_QUEUE } from '../../../config.js'
-import BusinessRulesLib from '@defra-fish/business-rules-lib'
+import BusinessRulesLib, { TRANSACTION_FINALISATION_ERROR_CODES } from '@defra-fish/business-rules-lib'
 import moment from 'moment'
 import { TRANSACTION_STATUS } from '../constants.js'
 import permissionsService from '../../permissions.service.js'
@@ -15,7 +15,7 @@ import { updatePaymentJournal } from '../../paymentjournals/payment-journals.ser
 import { AWS } from '@defra-fish/connectors-lib'
 import db from 'debug'
 
-const { START_AFTER_PAYMENT_MINUTES, TRANSACTION_FINALISATION_ERROR_CODES } = BusinessRulesLib
+const { START_AFTER_PAYMENT_MINUTES } = BusinessRulesLib
 const { docClient, sqs } = AWS.mock.results[0].value
 const debugLogger = db.mock.results[1].value // first call is by retrieve-transaction.js
 global.structuredClone = global.structuredClone ?? (obj => JSON.parse(JSON.stringify(obj)))
