@@ -431,33 +431,29 @@ describe('agreed-handler', () => {
     })
 
     describe('return from payment - fallback licence', () => {
-      let request, h
-
-      beforeEach(() => {
-        request = getMockRequest({
+      const getTestContext = () => {
+        const request = getMockRequest({
           cache: () => ({
             helpers: {
               transaction: {
-                get: jest.fn(async () => ({
-                  id: 'test-id',
-                  cost: 100,
-                  permissions: [{ licensee: {} }],
-                  payment: { payment_id: 'pay123' }
-                })),
-                set: jest.fn(async () => {})
+                get: jest.fn(async () => ({ cost: 0 }))
               },
               status: {
                 get: jest.fn(async () => ({
                   [COMPLETION_STATUS.agreed]: true,
                   [COMPLETION_STATUS.posted]: true,
-                  [COMPLETION_STATUS.paymentCreated]: true
-                })),
-                set: jest.fn(async () => {})
+                  [COMPLETION_STATUS.finalised]: false
+                }))
               }
             }
           })
         })
-        h = getMockResponseToolkit()
+
+        const h = getMockResponseToolkit()
+        return { request, h }
+      }
+
+      beforeEach(() => {
         getPaymentStatus.mockResolvedValue({
           state: { status: 'success', finished: true }
         })
@@ -466,6 +462,8 @@ describe('agreed-handler', () => {
       })
 
       it('redirects to the fallback licence page for a recoverable finalisation error', async () => {
+        const { request, h } = getTestContext()
+
         salesApi.finaliseTransaction.mockRejectedValueOnce(
           Object.assign(new Error('Sales API finalisation error'), {
             status: 500,
@@ -482,27 +480,52 @@ describe('agreed-handler', () => {
         expect(h.redirectWithLanguageCode).toHaveBeenCalledWith(FALLBACK_LICENCE.uri)
       })
 
-      it('rethrows an unrelated finalisation error', async () => {
-        const error = Object.assign(new Error('Unrelated finalisation error'), {
-          status: 500,
-          body: {
-            data: {
-              errorCode: 'UNRELATED_ERROR'
+      it.each([
+        [
+          'error.body is null',
+          {
+            status: 500,
+            body: null
+          }
+        ],
+        [
+          'error.body.data is null',
+          {
+            status: 500,
+            body: { data: null }
+          }
+        ],
+        [
+          'error.body.data.errorCode is null',
+          {
+            status: 500,
+            body: {
+              data: { errorCode: null }
             }
           }
-        })
+        ],
+        [
+          'errorCode is not FALLBACK_LICENCE',
+          {
+            status: 500,
+            body: {
+              data: { errorCode: 'UNRELATED_ERROR' }
+            }
+          }
+        ],
+        [
+          'error.status is not 500',
+          {
+            status: 400,
+            body: {
+              data: { errorCode: TRANSACTION_FINALISATION_ERROR_CODES.FALLBACK_LICENCE }
+            }
+          }
+        ]
+      ])('rethrows the finalisation error when %s', async (description, errorProperties) => {
+        const { request, h } = getTestContext()
 
-        salesApi.finaliseTransaction.mockRejectedValueOnce(error)
-
-        await expect(agreedHandler(request, h)).rejects.toBe(error)
-
-        expect(h.redirectWithLanguageCode).not.toHaveBeenCalledWith(FALLBACK_LICENCE.uri)
-      })
-
-      it('rethrows an unclassified server error', async () => {
-        const error = Object.assign(new Error('Sales API unavailable'), {
-          status: 500
-        })
+        const error = Object.assign(new Error('Sales API finalisation error'), errorProperties)
 
         salesApi.finaliseTransaction.mockRejectedValueOnce(error)
 
