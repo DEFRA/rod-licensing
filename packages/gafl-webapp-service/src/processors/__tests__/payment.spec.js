@@ -239,16 +239,23 @@ describe('preparePayment', () => {
     })
   })
 
-  describe('if the channel is telesales but Storm Padlock is not toggled on', () => {
+  it('sets moto to true if the channel is telesales', () => {
+    process.env.CHANNEL = 'telesales'
+    const result = preparePayment(createRequest(), createTransaction())
+
+    expect(result.moto).toBe(true)
+  })
+
+  it.each(['not-telesales', undefined, null])('sets moto to false if the channel is %s instead of telesales', channel => {
+    process.env.CHANNEL = channel
+    const result = preparePayment(createRequest(), createTransaction())
+
+    expect(result.moto).toBe(false)
+  })
+
+  describe('if Storm Padlock should not be active', () => {
     beforeEach(() => {
-      process.env.CHANNEL = 'telesales'
       useStormPadlock.mockReturnValueOnce(false)
-    })
-
-    it('sets moto to true', () => {
-      const result = preparePayment(createRequest(), createTransaction())
-
-      expect(result.moto).toBe(true)
     })
 
     it('does not include authorisation_mode', () => {
@@ -258,19 +265,12 @@ describe('preparePayment', () => {
     })
   })
 
-  describe('if the channel is telesales and Storm Padlock toggle is switched on', () => {
+  describe('if Storm Padlock should be active', () => {
     beforeEach(() => {
-      process.env.CHANNEL = 'telesales'
       useStormPadlock.mockReturnValueOnce(true)
     })
 
-    it('sets moto to true', () => {
-      const result = preparePayment(createRequest(), createTransaction())
-
-      expect(result.moto).toBe(true)
-    })
-
-    it('sets authorisation_mode', () => {
+    it('sets authorisation_mode to moto_api', () => {
       const result = preparePayment(createRequest(), createTransaction())
 
       expect(result.authorisation_mode).toBe('moto_api')
@@ -282,7 +282,7 @@ describe('preparePayment', () => {
       expect(result.return_url).toBe(undefined)
     })
 
-    it('does not set return_url', () => {
+    it('does not set language', () => {
       const result = preparePayment(createRequest(), createTransaction())
 
       expect(result.language).toBe(undefined)
