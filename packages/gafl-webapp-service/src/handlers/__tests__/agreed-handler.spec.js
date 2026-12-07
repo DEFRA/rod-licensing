@@ -2,6 +2,7 @@ import { salesApi } from '@defra-fish/connectors-lib'
 import { prepareApiTransactionPayload, prepareApiFinalisationPayload } from '../../processors/api-transaction.js'
 import { sendPayment, getPaymentStatus, sendRecurringPayment } from '../../services/payment/govuk-pay-service.js'
 import { preparePayment, prepareRecurringPaymentAgreement } from '../../processors/payment.js'
+import { useStormPadlock } from '../../processors/storm-padlock-helper.js'
 import { COMPLETION_STATUS, RECURRING_PAYMENT } from '../../constants.js'
 import { ORDER_COMPLETE, PAYMENT_CANCELLED, PAYMENT_FAILED, CONTROLLER } from '../../uri.js'
 import { PAYMENT_JOURNAL_STATUS_CODES, GOVUK_PAY_ERROR_STATUS_CODES } from '@defra-fish/business-rules-lib'
@@ -20,6 +21,7 @@ jest.mock('@defra-fish/connectors-lib', () => ({
 jest.mock('../../processors/api-transaction.js')
 jest.mock('../../services/payment/govuk-pay-service.js')
 jest.mock('../../processors/payment.js')
+jest.mock('../../processors/storm-padlock-helper.js')
 
 describe('agreed-handler', () => {
   beforeEach(() => {
@@ -262,14 +264,8 @@ describe('agreed-handler', () => {
           )
         })
 
-        it.each([
-          ['not-telesales', 'false'],
-          ['not-telesales', 'true'],
-          ['telesales', 'false']
-        ])('caches the transaction payment with links when the channel is %s and Storm Padlock toggle is %s', async (channel, toggle) => {
-          process.env.CHANNEL = channel
-          process.env.USE_STORM_PADLOCK = toggle
-
+        it('caches the transaction payment with links when Storm Padlock is not active', async () => {
+          useStormPadlock.mockReturnValueOnce(false)
           const expectedPaymentData = {
             state: { status: Symbol('status') },
             payment_id: Symbol('payment_id'),
@@ -308,10 +304,8 @@ describe('agreed-handler', () => {
           )
         })
 
-        it('caches the transaction payment with one_time_token when the channel is telesales and Storm Padlock toggle is switched on', async () => {
-          process.env.CHANNEL = 'telesales'
-          process.env.USE_STORM_PADLOCK = 'true'
-
+        it('caches the transaction payment with one_time_token when Storm Padlock is active', async () => {
+          useStormPadlock.mockReturnValueOnce(true)
           const expectedPaymentData = {
             state: { status: Symbol('status') },
             payment_id: Symbol('payment_id'),
@@ -362,50 +356,61 @@ describe('agreed-handler', () => {
         })
       })
 
-      it('creates payment journal when it does not exist', async () => {
-        const request = getMockRequest({
-          transactionGet: transactionWithCost(),
-          statusGet: statusAgreedButNotPosted()
-        })
-        const h = getMockResponseToolkit()
-
-        prepareApiTransactionPayload.mockResolvedValueOnce({})
-        salesApi.createTransaction.mockResolvedValueOnce({ cost: 100, permissions: [] })
-        preparePayment.mockReturnValueOnce({})
-        sendPayment.mockResolvedValueOnce({
-          payment_id: 'pay123',
-          created_date: '2024-01-01T10:00:00Z',
-          state: {},
-          payment_provider: 'worldpay',
-          _links: { next_url: { href: 'url' }, self: { href: 'self' } }
-        })
-        salesApi.getPaymentJournal.mockResolvedValueOnce(false)
-
-        await agreedHandler(request, h)
-
-        expect(salesApi.createPaymentJournal).toHaveBeenCalledWith('test-id', {
-          paymentReference: 'pay123',
-          paymentTimestamp: '2024-01-01T10:00:00Z',
-          paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.InProgress
-        })
-      })
-
-      describe('updates payment journal when it already exists', () => {
+      describe('when the payment journal does not exist', () => {
         beforeEach(() => {
           prepareApiTransactionPayload.mockResolvedValueOnce({})
           salesApi.createTransaction.mockResolvedValueOnce({ cost: 100, permissions: [] })
           preparePayment.mockReturnValueOnce({})
+          salesApi.getPaymentJournal.mockResolvedValueOnce(false)
+        })
+
+        it('creates payment journal', async () => {
+          const expectedData = {
+            paymentReference: Symbol('paymentId'),
+            paymentTimestamp: Symbol('createdDate'),
+            paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.InProgress
+          }
           sendPayment.mockResolvedValueOnce({
-            payment_id: 'pay456',
-            created_date: '2024-01-02T10:00:00Z',
+            payment_id: expectedData.paymentReference,
+            created_date: expectedData.paymentTimestamp,
             state: {},
             payment_provider: 'worldpay',
             _links: { next_url: { href: 'url' }, self: { href: 'self' } }
           })
+
+          const request = getMockRequest({
+            transactionGet: transactionWithCost(),
+            statusGet: statusAgreedButNotPosted()
+          })
+          await agreedHandler(request, getMockResponseToolkit())
+
+          expect(salesApi.createPaymentJournal).toHaveBeenCalledWith('test-id', expectedData)
+        })
+      })
+
+      describe('when the payment journal already exists', () => {
+        beforeEach(() => {
+          prepareApiTransactionPayload.mockResolvedValueOnce({})
+          salesApi.createTransaction.mockResolvedValueOnce({ cost: 100, permissions: [] })
+          preparePayment.mockReturnValueOnce({})
           salesApi.getPaymentJournal.mockResolvedValueOnce(true)
         })
 
         it('updates the payment journal', async () => {
+          const expectedData = {
+            paymentReference: Symbol('paymentId'),
+            paymentTimestamp: Symbol('createdDate'),
+            paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.InProgress
+          }
+
+          sendPayment.mockResolvedValueOnce({
+            payment_id: expectedData.paymentReference,
+            created_date: expectedData.paymentTimestamp,
+            state: {},
+            payment_provider: 'worldpay',
+            _links: { next_url: { href: 'url' }, self: { href: 'self' } }
+          })
+
           const request = getMockRequest({
             transactionGet: transactionWithCost(),
             statusGet: statusAgreedButNotPosted()
@@ -413,14 +418,18 @@ describe('agreed-handler', () => {
 
           await agreedHandler(request, getMockResponseToolkit())
 
-          expect(salesApi.updatePaymentJournal).toHaveBeenCalledWith('test-id', {
-            paymentReference: 'pay456',
-            paymentTimestamp: '2024-01-02T10:00:00Z',
-            paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.InProgress
-          })
+          expect(salesApi.updatePaymentJournal).toHaveBeenCalledWith('test-id', expectedData)
         })
 
         it('does not create a new payment journal', async () => {
+          sendPayment.mockResolvedValueOnce({
+            payment_id: 'pay456',
+            created_date: '2024-01-02T10:00:00Z',
+            state: {},
+            payment_provider: 'worldpay',
+            _links: { next_url: { href: 'url' }, self: { href: 'self' } }
+          })
+
           const request = getMockRequest({
             transactionGet: transactionWithCost(),
             statusGet: statusAgreedButNotPosted()

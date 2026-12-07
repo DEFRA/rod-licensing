@@ -1,10 +1,12 @@
 import { preparePayment, prepareRecurringPaymentAgreement } from '../payment.js'
 import { licenceTypeAndLengthDisplay } from '../licence-type-display.js'
+import { useStormPadlock } from '../storm-padlock-helper.js'
 import { addLanguageCodeToUri } from '../uri-helper.js'
 import { AGREED } from '../../uri.js'
 import db from 'debug'
 const { value: debug } = db.mock.results[db.mock.calls.findIndex(c => c[0] === 'webapp:payment-processors')]
 
+jest.mock('../storm-padlock-helper.js')
 jest.mock('../uri-helper.js')
 
 jest.mock('../licence-type-display.js')
@@ -240,7 +242,7 @@ describe('preparePayment', () => {
   describe('if the channel is telesales but Storm Padlock is not toggled on', () => {
     beforeEach(() => {
       process.env.CHANNEL = 'telesales'
-      process.env.USE_STORM_PADLOCK = 'false'
+      useStormPadlock.mockReturnValueOnce(false)
     })
 
     it('sets moto to true', () => {
@@ -256,29 +258,10 @@ describe('preparePayment', () => {
     })
   })
 
-  describe('if the Storm Padlock toggle is switched on but the channel is not telesales', () => {
-    beforeEach(() => {
-      process.env.USE_STORM_PADLOCK = 'true'
-      delete process.env.CHANNEL
-    })
-
-    it('sets moto to false', () => {
-      const result = preparePayment(createRequest(), createTransaction())
-
-      expect(result.moto).toBe(false)
-    })
-
-    it('does not include authorisation_mode', () => {
-      const result = preparePayment(createRequest(), createTransaction())
-
-      expect(result.authorisation_mode).toBe(undefined)
-    })
-  })
-
   describe('if the channel is telesales and Storm Padlock toggle is switched on', () => {
     beforeEach(() => {
       process.env.CHANNEL = 'telesales'
-      process.env.USE_STORM_PADLOCK = 'true'
+      useStormPadlock.mockReturnValueOnce(true)
     })
 
     it('sets moto to true', () => {

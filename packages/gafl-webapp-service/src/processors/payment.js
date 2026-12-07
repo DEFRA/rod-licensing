@@ -1,7 +1,8 @@
 import { AGREED } from '../uri.js'
 import db from 'debug'
 import { licenceTypeAndLengthDisplay } from './licence-type-display.js'
-import { addLanguageCodeToUri } from '../processors/uri-helper.js'
+import { useStormPadlock } from './storm-padlock-helper.js'
+import { addLanguageCodeToUri } from './uri-helper.js'
 const debug = db('webapp:payment-processors')
 
 const getDescription = (transaction, request) => {
@@ -18,8 +19,6 @@ const getUrl = request => {
 }
 
 const getLanguage = url => (url.searchParams.get('lang') === 'cy' ? 'cy' : 'en')
-
-const useStormPadlock = () => process.env.CHANNEL === 'telesales' && process.env.USE_STORM_PADLOCK === 'true'
 
 const singleLicenceNonBobo = transaction => {
   return transaction.permissions.length === 1 && transaction.permissions[0].isLicenceForYou

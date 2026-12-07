@@ -15,6 +15,7 @@ import { salesApi } from '@defra-fish/connectors-lib'
 import { prepareApiTransactionPayload, prepareApiFinalisationPayload } from '../processors/api-transaction.js'
 import { sendPayment, getPaymentStatus, sendRecurringPayment } from '../services/payment/govuk-pay-service.js'
 import { preparePayment, prepareRecurringPaymentAgreement } from '../processors/payment.js'
+import { useStormPadlock } from '../processors/storm-padlock-helper.js'
 import { COMPLETION_STATUS, RECURRING_PAYMENT } from '../constants.js'
 import { ORDER_COMPLETE, PAYMENT_CANCELLED, PAYMENT_FAILED, CONTROLLER } from '../uri.js'
 import { PAYMENT_JOURNAL_STATUS_CODES, GOVUK_PAY_ERROR_STATUS_CODES } from '@defra-fish/business-rules-lib'
@@ -79,6 +80,32 @@ const createRecurringPayment = async (request, transaction, status) => {
   await request.cache().helpers.transaction.set(transaction)
 }
 
+const paymentJournalData = paymentResponse => {
+  return {
+    paymentReference: paymentResponse.payment_id,
+    paymentTimestamp: paymentResponse.created_date,
+    paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.InProgress
+  }
+}
+
+const transactionPaymentData = paymentResponse => {
+  const payment = {
+    state: paymentResponse.state,
+    payment_id: paymentResponse.payment_id,
+    payment_provider: paymentResponse.payment_provider,
+    created_date: paymentResponse.created_date
+  }
+
+  if (useStormPadlock()) {
+    payment.one_time_token = paymentResponse._links.auth_url_post.params.one_time_token
+  } else {
+    payment.href = paymentResponse._links.next_url.href
+    payment.self_href = paymentResponse._links.self.href
+  }
+
+  return payment
+}
+
 /**
  * Create a new payment in GOV.UK pay using the API
  * (1) Prepare payment (payload) for the API (processor)
@@ -109,36 +136,15 @@ const createPayment = async (request, transaction, status) => {
    * it maybe updated multiple times with a new payment id and creation date if the payment is cancelled and retried
    */
   if (await salesApi.getPaymentJournal(transaction.id)) {
-    await salesApi.updatePaymentJournal(transaction.id, {
-      paymentReference: paymentResponse.payment_id,
-      paymentTimestamp: paymentResponse.created_date,
-      paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.InProgress
-    })
+    await salesApi.updatePaymentJournal(transaction.id, paymentJournalData(paymentResponse))
   } else {
-    await salesApi.createPaymentJournal(transaction.id, {
-      paymentReference: paymentResponse.payment_id,
-      paymentTimestamp: paymentResponse.created_date,
-      paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.InProgress
-    })
+    await salesApi.createPaymentJournal(transaction.id, paymentJournalData(paymentResponse))
   }
 
   /*
    * Set up the payment details in the transaction and status cache
    */
-  transaction.payment = {
-    state: paymentResponse.state,
-    payment_id: paymentResponse.payment_id,
-    payment_provider: paymentResponse.payment_provider,
-    created_date: paymentResponse.created_date
-  }
-
-  if (process.env.CHANNEL === 'telesales' && process.env.USE_STORM_PADLOCK === 'true') {
-    transaction.payment.one_time_token = paymentResponse._links.auth_url_post.params.one_time_token
-  } else {
-    transaction.payment.href = paymentResponse._links.next_url.href
-    transaction.payment.self_href = paymentResponse._links.self.href
-  }
-
+  transaction.payment = transactionPaymentData(paymentResponse)
   status[COMPLETION_STATUS.paymentCreated] = true
   await request.cache().helpers.status.set(status)
   await request.cache().helpers.transaction.set(transaction)
