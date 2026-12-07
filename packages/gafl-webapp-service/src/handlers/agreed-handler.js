@@ -24,7 +24,6 @@ import {
 } from '@defra-fish/business-rules-lib'
 import { v4 as uuidv4 } from 'uuid'
 const debug = db('webapp:agreed-handler')
-const HTTP_INTERNAL_SERVER_ERROR = 500
 
 /**
  * Send (post) transaction to sales API
@@ -244,6 +243,8 @@ const finaliseTransaction = async (request, transaction, status) => {
     await salesApi.updatePaymentJournal(transaction.id, { paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.Completed })
   }
 }
+
+const HTTP_INTERNAL_SERVER_ERROR = 500
 
 const finaliseTransactionAndGetNextPage = async (request, transaction, status) => {
   try {
