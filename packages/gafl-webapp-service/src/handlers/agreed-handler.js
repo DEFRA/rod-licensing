@@ -129,10 +129,14 @@ const createPayment = async (request, transaction, status) => {
     state: paymentResponse.state,
     payment_id: paymentResponse.payment_id,
     payment_provider: paymentResponse.payment_provider,
-    created_date: paymentResponse.created_date,
-    href: paymentResponse._links.next_url.href,
-    self_href: paymentResponse._links.self.href,
-    one_time_token: paymentResponse._links.auth_url_post?.params?.one_time_token
+    created_date: paymentResponse.created_date
+  }
+
+  if (process.env.CHANNEL === 'telesales' && process.env.USE_STORM_PADLOCK === 'true') {
+    transaction.payment.one_time_token = paymentResponse._links.auth_url_post.params.one_time_token
+  } else {
+    transaction.payment.href = paymentResponse._links.next_url.href
+    transaction.payment.self_href = paymentResponse._links.self.href
   }
 
   status[COMPLETION_STATUS.paymentCreated] = true

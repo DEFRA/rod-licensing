@@ -23,6 +23,8 @@ jest.mock('../../processors/payment.js')
 
 describe('agreed-handler', () => {
   beforeEach(() => {
+    delete process.env.CHANNEL
+    delete process.env.USE_STORM_PADLOCK
     jest.clearAllMocks()
   })
 
@@ -260,7 +262,14 @@ describe('agreed-handler', () => {
           )
         })
 
-        it('caches the transaction payment', async () => {
+        it.each([
+          ['not-telesales', 'false'],
+          ['not-telesales', 'true'],
+          ['telesales', 'false']
+        ])('caches the transaction payment with links when the channel is %s and Storm Padlock toggle is %s', async (channel, toggle) => {
+          process.env.CHANNEL = channel
+          process.env.USE_STORM_PADLOCK = toggle
+
           const expectedPaymentData = {
             state: { status: Symbol('status') },
             payment_id: Symbol('payment_id'),
@@ -299,7 +308,10 @@ describe('agreed-handler', () => {
           )
         })
 
-        it('caches the one_time_token when provided', async () => {
+        it('caches the transaction payment with one_time_token when the channel is telesales and Storm Padlock toggle is switched on', async () => {
+          process.env.CHANNEL = 'telesales'
+          process.env.USE_STORM_PADLOCK = 'true'
+
           const expectedPaymentData = {
             state: { status: Symbol('status') },
             payment_id: Symbol('payment_id'),
@@ -310,12 +322,6 @@ describe('agreed-handler', () => {
                 params: {
                   one_time_token: Symbol('one_time_token')
                 }
-              },
-              next_url: {
-                href: Symbol('href')
-              },
-              self: {
-                href: Symbol('self_href')
               }
             }
           }
@@ -336,8 +342,6 @@ describe('agreed-handler', () => {
                 payment_id: expectedPaymentData.payment_id,
                 payment_provider: expectedPaymentData.payment_provider,
                 created_date: expectedPaymentData.created_date,
-                href: expectedPaymentData._links.next_url.href,
-                self_href: expectedPaymentData._links.self.href,
                 one_time_token: expectedPaymentData._links.auth_url_post?.params?.one_time_token
               }
             })
