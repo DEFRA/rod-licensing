@@ -1,5 +1,6 @@
 import { getBearerToken, getUserId, sendPaymentToPadlock } from '../storm-padlock-service.js'
 import { StormPadlockCache } from '../storm-padlock-cache.js'
+import { licenceTypeAndLengthDisplay } from '../../../processors/licence-type-display.js'
 
 jest.mock('../storm-padlock-cache.js', () => {
   return {
@@ -12,6 +13,8 @@ jest.mock('../storm-padlock-cache.js', () => {
     })
   }
 })
+
+jest.mock('../../../processors/licence-type-display.js')
 
 describe('storm-padlock-service', () => {
   describe('getBearerToken', () => {
@@ -406,6 +409,38 @@ describe('storm-padlock-service', () => {
       globalThis.fetch = jest.fn().mockRejectedValueOnce(error)
     }
 
+    const getMockRequest = () => ({
+      i18n: {
+        getCatalog: () => ({})
+      }
+    })
+
+    const getMockTransaction = ({
+      cost = '10.00',
+      id = '123',
+      paymentId = '456',
+      oneTimeToken = '789',
+      firstName = 'Trout',
+      lastName = 'Smith',
+      isLicenceForYou = true
+    } = {}) => ({
+      cost,
+      id,
+      payment: {
+        payment_id: paymentId,
+        one_time_token: oneTimeToken
+      },
+      permissions: [
+        {
+          licensee: {
+            firstName,
+            lastName
+          },
+          isLicenceForYou
+        }
+      ]
+    })
+
     beforeEach(() => {
       jest.clearAllMocks()
 
@@ -414,14 +449,56 @@ describe('storm-padlock-service', () => {
     })
 
     it('sends expected fetch request', async () => {
+      const userId = Symbol('userId')
+      const transaction = getMockTransaction({
+        cost: Symbol('cost'),
+        id: Symbol('id'),
+        paymentId: Symbol('payment_id'),
+        oneTimeToken: Symbol('one_time_token'),
+        firstName: 'Salmon',
+        lastName: 'Jones'
+      })
+      const expectedDescription = Symbol('description')
+      licenceTypeAndLengthDisplay.mockReturnValueOnce(expectedDescription)
       const expectedToken = 'nice cached token'
       mockCachedToken(expectedToken)
       mockFetchSuccessResponse()
-      const expectedBody = {}
+
+      const expectedBody = {
+        userId,
+        lockInterface: process.env.STORM_PADLOCK_LOCK_INTERFACE,
+        checkUserReadyForPayment: true,
+        padlockData: {
+          oneTimeToken: {
+            value: transaction.payment.one_time_token,
+            readOnly: true
+          },
+          transactionAmount: {
+            value: transaction.cost,
+            readOnly: true
+          },
+          cardName: {
+            value: 'Salmon Jones',
+            readOnly: false
+          },
+          reference: {
+            value: transaction.payment.payment_id,
+            readOnly: true
+          },
+          Description: {
+            value: expectedDescription,
+            readOnly: true
+          },
+          TransactionReference: {
+            value: transaction.id,
+            readOnly: true
+          }
+        }
+      }
 
       const timeoutSpy = jest.spyOn(AbortSignal, 'timeout').mockImplementationOnce(() => {})
 
-      await sendPaymentToPadlock()
+      await sendPaymentToPadlock(userId, getMockRequest(), transaction)
 
       expect(fetch).toHaveBeenCalledWith('https://www.example.com/payment', {
         method: 'post',
@@ -435,6 +512,32 @@ describe('storm-padlock-service', () => {
       })
     })
 
+    it('does not include the cardholder name when buying on behalf of another angler', async () => {
+      mockCachedToken()
+      mockFetchSuccessResponse()
+      const transaction = getMockTransaction({
+        firstName: 'Someone',
+        lastName: 'Else',
+        isLicenceForYou: false
+      })
+
+      await sendPaymentToPadlock(12345, getMockRequest(), transaction)
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://www.example.com/payment',
+        expect.objectContaining({
+          body: expect.objectContaining({
+            padlockData: expect.objectContaining({
+              cardName: {
+                value: '',
+                readOnly: false
+              }
+            })
+          })
+        })
+      )
+    })
+
     describe('when fetch throws an error', () => {
       it('logs the correct error message', async () => {
         mockCachedToken()
@@ -443,7 +546,7 @@ describe('storm-padlock-service', () => {
         mockFetchErrorResponse(expectedError)
 
         try {
-          await sendPaymentToPadlock()
+          await sendPaymentToPadlock(123456, getMockRequest(), getMockTransaction())
         } catch (error) {
           expect(consoleErrorSpy).toHaveBeenCalledWith('Error requesting InitiatePayment in Storm API', expectedError)
         }
@@ -454,7 +557,7 @@ describe('storm-padlock-service', () => {
         const expectedError = new Error('Bad!')
         mockFetchErrorResponse(expectedError)
 
-        await expect(sendPaymentToPadlock()).rejects.toThrow(expectedError)
+        await expect(sendPaymentToPadlock(123456, getMockRequest(), getMockTransaction())).rejects.toThrow(expectedError)
       })
     })
   })
