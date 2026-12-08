@@ -1,4 +1,4 @@
-import { getBearerToken } from '../storm-padlock-service.js'
+import { getBearerToken, getUserId } from '../storm-padlock-service.js'
 import { StormPadlockCache } from '../storm-padlock-cache.js'
 
 jest.mock('../storm-padlock-cache.js', () => {
@@ -268,6 +268,113 @@ describe('storm-padlock-service', () => {
           mockFetchFailureResponse(status, statusText)
 
           await expect(getBearerToken()).rejects.toThrow('Failure retrieving Bearer token from Storm API', { status, statusText })
+        })
+      })
+    })
+  })
+
+  describe('getStormUser', () => {
+    const mockCachedToken = (token = 'foo') => {
+      StormPadlockCache.mockImplementationOnce(() => {
+        return {
+          getCachedToken: jest.fn(async () => token),
+          disconnect: jest.fn(async () => {})
+        }
+      })
+    }
+
+    const mockFetchSuccessResponse = (userId = '123') => {
+      globalThis.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        json: () => ({
+          username: 'fish@example.com',
+          userId,
+          organisation: 456,
+          firstName: 'Fishy',
+          lastName: 'Friend'
+        })
+      })
+    }
+
+    const mockFetchErrorResponse = error => {
+      globalThis.fetch = jest.fn().mockRejectedValueOnce(error)
+    }
+
+    const mockFetchFailureResponse = (status, statusText) => {
+      globalThis.fetch = jest.fn().mockResolvedValueOnce({ ok: false, status, statusText })
+    }
+
+    beforeEach(() => {
+      jest.clearAllMocks()
+
+      process.env.STORM_PADLOCK_API_TIMEOUT_MS = '10000'
+      process.env.STORM_PADLOCK_API_USER_URL = 'https://www.example.com/users'
+    })
+
+    it('sends expected fetch request', async () => {
+      const expectedToken = 'nice cached token'
+      mockCachedToken(expectedToken)
+      mockFetchSuccessResponse()
+
+      const timeoutSpy = jest.spyOn(AbortSignal, 'timeout').mockImplementationOnce(() => {})
+
+      await getUserId('user@example.com')
+
+      expect(fetch).toHaveBeenCalledWith('https://www.example.com/users?username=user@example.com', {
+        method: 'get',
+        headers: {
+          accept: 'application/json, application/problem+json',
+          authorization: `Bearer ${expectedToken}`
+        },
+        signal: expect(timeoutSpy).toHaveBeenCalledWith(10000)
+      })
+    })
+
+    it('returns the userId', async () => {
+      mockCachedToken()
+      const expectedId = Symbol('expectedId')
+      mockFetchSuccessResponse(expectedId)
+
+      const id = await getUserId()
+
+      expect(id).toBe(expectedId)
+    })
+
+    describe('when fetch throws an error', () => {
+      it('logs the correct error message', async () => {
+        mockCachedToken()
+        const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+        const expectedError = new Error('Bad!')
+        mockFetchErrorResponse(expectedError)
+
+        try {
+          await getUserId('user@example.com')
+        } catch (error) {
+          expect(consoleErrorSpy).toHaveBeenCalledWith('Error requesting User for user@example.com from Storm API', expectedError)
+        }
+      })
+
+      it('throws the error', async () => {
+        mockCachedToken()
+        const expectedError = new Error('Bad!')
+        mockFetchErrorResponse(expectedError)
+
+        await expect(getUserId('user@example.com')).rejects.toThrow(expectedError)
+      })
+    })
+
+    describe.each([
+      [400, 'Bad Request'],
+      [401, 'Unauthorized'],
+      [404, 'Not Found']
+    ])('when fetch returns an unsuccessful %d response', (status, statusText) => {
+      it('throws the error', async () => {
+        mockCachedToken()
+        mockFetchFailureResponse(status, statusText)
+
+        await expect(getUserId('user@example.com')).rejects.toThrow('Failure retrieving UserId for user@example.com from Storm API', {
+          status,
+          statusText
         })
       })
     })
