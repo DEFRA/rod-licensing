@@ -1,3 +1,10 @@
+import { StormPadlockCache } from '../storm-padlock-cache.js'
+import { createCache } from 'cache-manager'
+import crypto from 'crypto'
+import Keyv from 'keyv'
+import KeyvRedis from '@keyv/redis'
+import { REDIS_PORT_DEFAULT } from '../../../constants.js'
+
 jest.mock('cache-manager', () => ({
   createCache: jest.fn(() => ({
     get: jest.fn(async () => {}),
@@ -39,91 +46,61 @@ describe('storm-padlock-cache', () => {
   })
 
   describe('instantiation', () => {
-    it('instantiates the cache', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-        const { createCache } = require('cache-manager')
+    it('instantiates the cache', async () => {
+      // eslint-disable-next-line no-new
+      new StormPadlockCache()
 
-        // eslint-disable-next-line no-new
-        new StormPadlockCache()
-
-        expect(createCache).toHaveBeenCalledWith({
-          stores: expect.any(Array)
-        })
-        done()
+      expect(createCache).toHaveBeenCalledWith({
+        stores: expect.any(Array)
       })
     })
 
-    it('calls Keyv with the correct values during instantiation', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-        const Keyv = require('keyv')
+    it('calls Keyv with the correct values during instantiation', async () => {
+      // eslint-disable-next-line no-new
+      new StormPadlockCache()
 
-        // eslint-disable-next-line no-new
-        new StormPadlockCache()
-
-        expect(Keyv).toHaveBeenCalledWith({
-          store: expect.any(Object)
-        })
-        done()
+      expect(Keyv).toHaveBeenCalledWith({
+        store: expect.any(Object)
       })
     })
 
-    it('calls KeyvRedis with the correct values during instantiation', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-        const KeyvRedis = require('@keyv/redis')
+    it('calls KeyvRedis with the correct values during instantiation', async () => {
+      // eslint-disable-next-line no-new
+      new StormPadlockCache()
 
-        // eslint-disable-next-line no-new
-        new StormPadlockCache()
-
-        expect(KeyvRedis).toHaveBeenCalledWith({
-          socket: {
-            host: 'localhost',
-            port: '1234',
-            password: 'foo123',
-            tls: {}
-          }
-        })
-        done()
+      expect(KeyvRedis).toHaveBeenCalledWith({
+        socket: {
+          host: 'localhost',
+          port: '1234',
+          password: 'foo123',
+          tls: {}
+        }
       })
     })
 
-    it('instantiates using the default Redis port when the port env var is not provided', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-        const { REDIS_PORT_DEFAULT } = require('../../../constants.js')
-        const KeyvRedis = require('@keyv/redis')
+    it('instantiates using the default Redis port when the port env var is not provided', async () => {
+      delete process.env.REDIS_PORT
+      // eslint-disable-next-line no-new
+      new StormPadlockCache()
 
-        delete process.env.REDIS_PORT
-        // eslint-disable-next-line no-new
-        new StormPadlockCache()
-
-        expect(KeyvRedis).toHaveBeenCalledWith({
-          socket: {
-            host: 'localhost',
-            port: REDIS_PORT_DEFAULT,
-            password: 'foo123',
-            tls: {}
-          }
-        })
-        done()
+      expect(KeyvRedis).toHaveBeenCalledWith({
+        socket: {
+          host: 'localhost',
+          port: REDIS_PORT_DEFAULT,
+          password: 'foo123',
+          tls: {}
+        }
       })
     })
   })
 
   describe('getCachedToken', () => {
-    it('checks the contents of the cache', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
+    it('checks the contents of the cache', async () => {
+      const cache = new StormPadlockCache()
 
-        const cache = new StormPadlockCache()
+      await cache.getCachedToken()
 
-        await cache.getCachedToken()
-
-        expect(cache._cache.get).toHaveBeenCalledWith('storm_token')
-        done()
-      })
+      expect(cache._cache.get).toHaveBeenCalledWith('storm_token')
     })
 
     describe('when the cache has data', () => {
@@ -135,305 +112,216 @@ describe('storm-padlock-cache', () => {
         })
       }
 
-      it('gets the encryption key', done => {
-        jest.isolateModules(async () => {
-          const { StormPadlockCache } = require('../storm-padlock-cache.js')
+      it('gets the encryption key', async () => {
+        const bufferSpy = jest.spyOn(Buffer, 'from')
+        const cache = new StormPadlockCache()
+        mockCacheGet(cache)
 
-          const bufferSpy = jest.spyOn(Buffer, 'from')
-          const cache = new StormPadlockCache()
-          mockCacheGet(cache)
+        await cache.getCachedToken()
 
-          await cache.getCachedToken()
-
-          expect(bufferSpy).toHaveBeenCalledWith(process.env.STORM_PADLOCK_TOKEN_KEY, 'hex')
-          done()
-        })
+        expect(bufferSpy).toHaveBeenCalledWith(process.env.STORM_PADLOCK_TOKEN_KEY, 'hex')
       })
 
-      it('calls createDecipheriv with the correct arguments', done => {
-        jest.isolateModules(async () => {
-          const { StormPadlockCache } = require('../storm-padlock-cache.js')
-          const crypto = require('crypto')
-
-          const createDecipherivSpy = jest.spyOn(crypto, 'createDecipheriv')
-
-          const cache = new StormPadlockCache()
-          mockCacheGet(cache)
-
-          await cache.getCachedToken()
-
-          expect(createDecipherivSpy).toHaveBeenCalledWith('aes-256-cbc', expect.any(Buffer), expect.any(Buffer))
-          done()
-        })
-      })
-
-      it('uses the stored iv to decrypt', done => {
-        jest.isolateModules(async () => {
-          const { StormPadlockCache } = require('../storm-padlock-cache.js')
-
-          const bufferSpy = jest.spyOn(Buffer, 'from')
-          const expectedIv = 'what a lovely iv'
-          const cache = new StormPadlockCache()
-          mockCacheGet(cache, { iv: expectedIv })
-
-          await cache.getCachedToken()
-
-          expect(bufferSpy).toHaveBeenCalledWith(expectedIv, 'hex')
-          done()
-        })
-      })
-
-      it('decrypts the encrypted token', done => {
-        jest.isolateModules(async () => {
-          const { StormPadlockCache } = require('../storm-padlock-cache.js')
-          const crypto = require('crypto')
-
-          const decipherUpdateSpy = jest.fn()
-          crypto.createDecipheriv.mockImplementationOnce(() => {
-            return {
-              final: jest.fn(),
-              update: decipherUpdateSpy
-            }
-          })
-
-          const expectedEncryptedToken = Symbol('expectedEncryptedToken')
-
-          const cache = new StormPadlockCache()
-          mockCacheGet(cache, { encryptedToken: expectedEncryptedToken })
-
-          await cache.getCachedToken()
-
-          expect(decipherUpdateSpy).toHaveBeenCalledWith(expectedEncryptedToken, 'hex', 'utf8')
-          done()
-        })
-      })
-
-      it('finalises the decryption', done => {
-        jest.isolateModules(async () => {
-          const { StormPadlockCache } = require('../storm-padlock-cache.js')
-          const crypto = require('crypto')
-
-          const decipherFinalSpy = jest.fn()
-          crypto.createDecipheriv.mockImplementationOnce(() => {
-            return {
-              final: decipherFinalSpy,
-              update: jest.fn()
-            }
-          })
-
-          const cache = new StormPadlockCache()
-          mockCacheGet(cache)
-
-          await cache.getCachedToken()
-
-          expect(decipherFinalSpy).toHaveBeenCalledWith('utf8')
-          done()
-        })
-      })
-
-      it('returns the decrypted token from the cache', done => {
-        jest.isolateModules(async () => {
-          const { StormPadlockCache } = require('../storm-padlock-cache.js')
-          const crypto = require('crypto')
-
-          crypto.createDecipheriv.mockImplementationOnce(() => {
-            return {
-              final: jest.fn(() => '!'),
-              update: jest.fn(() => 'what a lovely token')
-            }
-          })
-
-          const cache = new StormPadlockCache()
-          mockCacheGet(cache)
-
-          expect(await cache.getCachedToken()).toBe('what a lovely token!')
-          done()
-        })
-      })
-    })
-
-    it('does not attempt to decrypt when the cache is empty', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-        const crypto = require('crypto')
-
+      it('calls createDecipheriv with the correct arguments', async () => {
         const createDecipherivSpy = jest.spyOn(crypto, 'createDecipheriv')
 
         const cache = new StormPadlockCache()
-        cache._cache.get.mockReturnValueOnce(null)
+        mockCacheGet(cache)
 
-        expect(createDecipherivSpy).not.toHaveBeenCalled()
-        done()
+        await cache.getCachedToken()
+
+        expect(createDecipherivSpy).toHaveBeenCalledWith('aes-256-cbc', expect.any(Buffer), expect.any(Buffer))
       })
-    })
-  })
 
-  describe('setCachedToken', () => {
-    it('gets the encryption key', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-
+      it('uses the stored iv to decrypt', async () => {
         const bufferSpy = jest.spyOn(Buffer, 'from')
-        const cache = new StormPadlockCache()
-
-        await cache.setCachedToken('foo', 100)
-
-        expect(bufferSpy).toHaveBeenCalledWith(process.env.STORM_PADLOCK_TOKEN_KEY, 'hex')
-        done()
-      })
-    })
-
-    it('generates an iv', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-        const crypto = require('crypto')
-
-        const randomBytesSpy = jest.spyOn(crypto, 'randomBytes')
-
-        const cache = new StormPadlockCache()
-        await cache.setCachedToken('foo', 100)
-
-        expect(randomBytesSpy).toHaveBeenCalledWith(16)
-        done()
-      })
-    })
-
-    it('calls createCipheriv with the correct arguments', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-        const crypto = require('crypto')
-
-        const createCipherivSpy = jest.spyOn(crypto, 'createCipheriv')
         const expectedIv = 'what a lovely iv'
-        crypto.randomBytes.mockReturnValueOnce(expectedIv)
-
         const cache = new StormPadlockCache()
+        mockCacheGet(cache, { iv: expectedIv })
 
-        await cache.setCachedToken('foo', 100)
+        await cache.getCachedToken()
 
-        expect(createCipherivSpy).toHaveBeenCalledWith('aes-256-cbc', expect.any(Buffer), expectedIv)
-        done()
+        expect(bufferSpy).toHaveBeenCalledWith(expectedIv, 'hex')
       })
-    })
 
-    it('encrypts the encrypted token', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-        const crypto = require('crypto')
-
-        const cipherUpdateSpy = jest.fn()
-        crypto.createCipheriv.mockImplementationOnce(() => {
+      it('decrypts the encrypted token', async () => {
+        const decipherUpdateSpy = jest.fn()
+        crypto.createDecipheriv.mockImplementationOnce(() => {
           return {
             final: jest.fn(),
-            update: cipherUpdateSpy
+            update: decipherUpdateSpy
           }
         })
 
-        const expectedToken = Symbol('expectedToken')
+        const expectedEncryptedToken = Symbol('expectedEncryptedToken')
+
         const cache = new StormPadlockCache()
+        mockCacheGet(cache, { encryptedToken: expectedEncryptedToken })
 
-        await cache.setCachedToken(expectedToken, 100)
+        await cache.getCachedToken()
 
-        expect(cipherUpdateSpy).toHaveBeenCalledWith(expectedToken, 'utf8', 'hex')
-        done()
+        expect(decipherUpdateSpy).toHaveBeenCalledWith(expectedEncryptedToken, 'hex', 'utf8')
       })
-    })
 
-    it('finalises the encryption', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-        const crypto = require('crypto')
-
-        const cipherFinalSpy = jest.fn()
-        crypto.createCipheriv.mockImplementationOnce(() => {
+      it('finalises the decryption', async () => {
+        const decipherFinalSpy = jest.fn()
+        crypto.createDecipheriv.mockImplementationOnce(() => {
           return {
-            final: cipherFinalSpy,
+            final: decipherFinalSpy,
             update: jest.fn()
           }
         })
 
         const cache = new StormPadlockCache()
+        mockCacheGet(cache)
 
-        await cache.setCachedToken('foo', 100)
+        await cache.getCachedToken()
 
-        expect(cipherFinalSpy).toHaveBeenCalledWith('hex')
-        done()
+        expect(decipherFinalSpy).toHaveBeenCalledWith('utf8')
       })
-    })
 
-    it('caches the encrypted token', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-
-        const crypto = require('crypto')
-
-        const expectedEncryptedToken = 'what a lovely encrypted token!'
-        const expectedIv = 'what a lovely iv'
-        const expectedEncryptedData = {
-          encryptedToken: expectedEncryptedToken,
-          iv: expectedIv
-        }
-
-        crypto.randomBytes.mockReturnValueOnce(expectedIv)
-        crypto.createCipheriv.mockImplementationOnce(() => {
+      it('returns the decrypted token from the cache', async () => {
+        crypto.createDecipheriv.mockImplementationOnce(() => {
           return {
             final: jest.fn(() => '!'),
-            update: jest.fn(() => 'what a lovely encrypted token')
+            update: jest.fn(() => 'what a lovely token')
           }
         })
 
         const cache = new StormPadlockCache()
+        mockCacheGet(cache)
 
-        await cache.setCachedToken('foo', 100)
-
-        expect(cache._cache.set).toHaveBeenCalledWith('storm_token', expectedEncryptedData, expect.any(Number))
-        done()
+        expect(await cache.getCachedToken()).toBe('what a lovely token!')
       })
     })
 
-    it('calculates and caches the correct timeout', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-        const timeoutFromApi = 60
-        const expectedTimeout = 30000
+    it('does not attempt to decrypt when the cache is empty', async () => {
+      const createDecipherivSpy = jest.spyOn(crypto, 'createDecipheriv')
 
-        const cache = new StormPadlockCache()
+      const cache = new StormPadlockCache()
+      cache._cache.get.mockReturnValueOnce(null)
 
-        await cache.setCachedToken('foo', timeoutFromApi)
+      expect(createDecipherivSpy).not.toHaveBeenCalled()
+    })
+  })
 
-        expect(cache._cache.set).toHaveBeenCalledWith('storm_token', expect.any(Object), expectedTimeout)
-        done()
-      })
+  describe('setCachedToken', () => {
+    it('gets the encryption key', async () => {
+      const bufferSpy = jest.spyOn(Buffer, 'from')
+      const cache = new StormPadlockCache()
+
+      await cache.setCachedToken('foo', 100)
+
+      expect(bufferSpy).toHaveBeenCalledWith(process.env.STORM_PADLOCK_TOKEN_KEY, 'hex')
     })
 
-    it('does not reduce the timeout to a value below zero', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
-        const timeoutFromApi = 29
-        const expectedTimeout = 0
+    it('generates an iv', async () => {
+      const randomBytesSpy = jest.spyOn(crypto, 'randomBytes')
 
-        const cache = new StormPadlockCache()
+      const cache = new StormPadlockCache()
+      await cache.setCachedToken('foo', 100)
 
-        await cache.setCachedToken('foo', timeoutFromApi)
+      expect(randomBytesSpy).toHaveBeenCalledWith(16)
+    })
 
-        expect(cache._cache.set).toHaveBeenCalledWith('storm_token', expect.any(Object), expectedTimeout)
-        done()
+    it('calls createCipheriv with the correct arguments', async () => {
+      const createCipherivSpy = jest.spyOn(crypto, 'createCipheriv')
+      const expectedIv = 'what a lovely iv'
+      crypto.randomBytes.mockReturnValueOnce(expectedIv)
+
+      const cache = new StormPadlockCache()
+
+      await cache.setCachedToken('foo', 100)
+
+      expect(createCipherivSpy).toHaveBeenCalledWith('aes-256-cbc', expect.any(Buffer), expectedIv)
+    })
+
+    it('encrypts the encrypted token', async () => {
+      const cipherUpdateSpy = jest.fn()
+      crypto.createCipheriv.mockImplementationOnce(() => {
+        return {
+          final: jest.fn(),
+          update: cipherUpdateSpy
+        }
       })
+
+      const expectedToken = Symbol('expectedToken')
+      const cache = new StormPadlockCache()
+
+      await cache.setCachedToken(expectedToken, 100)
+
+      expect(cipherUpdateSpy).toHaveBeenCalledWith(expectedToken, 'utf8', 'hex')
+    })
+
+    it('finalises the encryption', async () => {
+      const cipherFinalSpy = jest.fn()
+      crypto.createCipheriv.mockImplementationOnce(() => {
+        return {
+          final: cipherFinalSpy,
+          update: jest.fn()
+        }
+      })
+
+      const cache = new StormPadlockCache()
+
+      await cache.setCachedToken('foo', 100)
+
+      expect(cipherFinalSpy).toHaveBeenCalledWith('hex')
+    })
+
+    it('caches the encrypted token', async () => {
+      const expectedEncryptedToken = 'what a lovely encrypted token!'
+      const expectedIv = 'what a lovely iv'
+      const expectedEncryptedData = {
+        encryptedToken: expectedEncryptedToken,
+        iv: expectedIv
+      }
+
+      crypto.randomBytes.mockReturnValueOnce(expectedIv)
+      crypto.createCipheriv.mockImplementationOnce(() => {
+        return {
+          final: jest.fn(() => '!'),
+          update: jest.fn(() => 'what a lovely encrypted token')
+        }
+      })
+
+      const cache = new StormPadlockCache()
+
+      await cache.setCachedToken('foo', 100)
+
+      expect(cache._cache.set).toHaveBeenCalledWith('storm_token', expectedEncryptedData, expect.any(Number))
+    })
+
+    it('calculates and caches the correct timeout', async () => {
+      const timeoutFromApi = 60
+      const expectedTimeout = 30000
+
+      const cache = new StormPadlockCache()
+
+      await cache.setCachedToken('foo', timeoutFromApi)
+
+      expect(cache._cache.set).toHaveBeenCalledWith('storm_token', expect.any(Object), expectedTimeout)
+    })
+
+    it('does not reduce the timeout to a value below zero', async () => {
+      const timeoutFromApi = 29
+      const expectedTimeout = 0
+
+      const cache = new StormPadlockCache()
+
+      await cache.setCachedToken('foo', timeoutFromApi)
+
+      expect(cache._cache.set).toHaveBeenCalledWith('storm_token', expect.any(Object), expectedTimeout)
     })
   })
 
   describe('disconnect', () => {
-    it('disconnects when disconnect() is called', done => {
-      jest.isolateModules(async () => {
-        const { StormPadlockCache } = require('../storm-padlock-cache.js')
+    it('disconnects when disconnect() is called', async () => {
+      const cache = new StormPadlockCache()
 
-        const cache = new StormPadlockCache()
+      await cache.disconnect()
 
-        await cache.disconnect()
-
-        expect(cache._cache.disconnect).toHaveBeenCalledTimes(1)
-        done()
-      })
+      expect(cache._cache.disconnect).toHaveBeenCalledTimes(1)
     })
   })
 })
