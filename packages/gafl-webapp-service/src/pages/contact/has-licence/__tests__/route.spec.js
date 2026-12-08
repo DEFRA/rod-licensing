@@ -171,14 +171,14 @@ describe('The existing licence page', () => {
       ])
     })
 
-    it('has a link without a reference number if not available' , async () => {
-      const isLicenceForYou = true;
+    it('has a link without a reference number if not available', async () => {
+      const isLicenceForYou = true
       const currentPermission = createCurrentPermission({ isLicenceForYou })
       const existingPermissions = {
         permissions: [createLicence()]
       }
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
-      expect(result.licences[0].uri.licenceDetails).toBe('/buy/existing-licence-details/')
+      expect(result.rows[0][3].html).toMatch('href="/buy/existing-licence-details/"')
     })
 
     it('correctly orders licences by type (salmon first) and number of rods', async () => {
