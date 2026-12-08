@@ -4,37 +4,37 @@ import pageRoute from '../../../../routes/page-route.js'
 import GetDataRedirect from '../../../../handlers/get-data-redirect.js'
 import { CONTACT } from '../../../../uri.js'
 import * as licenceProcessors from '../../../../processors/licence-type-display.js'
-import { CONCESSION } from '../../../../processors/mapping-constants.js'
+import { CONCESSION, LICENCE_TYPE } from '../../../../processors/mapping-constants.js'
 
 jest.mock('../../../../routes/page-route.js')
 
 const getMessages = () => ({
-  interrupt_title: 'Your current licence',
-  interrupt_important: 'Important',
-  interrupt_you_have_1: 'You already have a ',
-  interrupt_name_has_1: 'name has 1',
-  interrupt_name_has_2: 'name has 2',
-  interrupt_name_has_3: 'name has 3',
-  interrupt_trout_and_coarse_licence: 'trout and coarse licence',
-  interrupt_salmon_and_sea_trout_licence: 'salmon and sea trout licence',
-  interrupt_covered_rods: 'This licence also covers you for trout and coarse (up to 3 rods)',
-  interrupt_your_current_licence: 'Your current licence',
-  interrupt_licence_type: 'Licence type',
-  interrupt_length: 'Length',
-  interrupt_end: 'Ends',
-  interrupt_view_licence_details: 'View licence details',
-  interrupt_could_face_prosecution: 'You could face prosecution and a fine if you fish with more than 4 rods and lines',
-  interrupt_find_rules: 'Find out which rod fishing rules apply in your area (opens in new tab)',
-  interrupt_continue_purchase: 'Continue with purchase',
-  licence_type_12m: '12 months',
-  licence_type_1d: '1 day',
-  licence_type_8d: '8 days',
-  licence_type_radio_salmon: 'Salmon and sea trout',
-  licence_type_radio_salmon_payment_summary: 'Salmon and sea trout',
-  licence_type_radio_trout_three_rod: 'Trout and coarse (up to 3 rods)',
-  licence_type_radio_trout_three_rod_payment_summary: 'Trout and coarse (up to 3 rods)',
-  licence_type_radio_trout_two_rod: 'Trout and coarse (up to 2 rods)',
-  licence_type_radio_trout_two_rod_payment_summary: 'Trout and coarse (up to 2 rods)'
+  interrupt_title: 'interrupt_title',
+  interrupt_important: 'interrupt_important',
+  interrupt_you_have_1: 'interrupt_you_have_1',
+  interrupt_name_has_1: 'interrupt_name_has_1',
+  interrupt_name_has_2: 'interrupt_name_has_2',
+  interrupt_name_has_3: 'interrupt_name_has_3',
+  interrupt_trout_and_coarse_licence: 'interrupt_trout_and_coarse_licence',
+  interrupt_salmon_and_sea_trout_licence: 'interrupt_salmon_and_sea_trout_licence',
+  interrupt_covered_rods: 'interrupt_covered_rods',
+  interrupt_your_current_licence: 'interrupt_your_current_licence',
+  interrupt_licence_type: 'interrupt_licence_type',
+  interrupt_length: 'interrupt_length',
+  interrupt_end: 'interrupt_end',
+  interrupt_view_licence_details: 'interrupt_view_licence_details',
+  interrupt_could_face_prosecution: 'interrupt_could_face_prosecution',
+  interrupt_find_rules: 'interrupt_find_rules',
+  interrupt_continue_purchase: 'interrupt_continue_purchase',
+  licence_type_12m: 'licence_type_12m',
+  licence_type_1d: 'licence_type_1d',
+  licence_type_8d: 'licence_type_8d',
+  licence_type_radio_salmon: 'licence_type_radio_salmon',
+  licence_type_radio_salmon_payment_summary: 'licence_type_radio_salmon_payment_summary',
+  licence_type_radio_trout_three_rod: 'licence_type_radio_trout_three_rod',
+  licence_type_radio_trout_three_rod_payment_summary: 'licence_type_radio_trout_three_rod_payment_summary',
+  licence_type_radio_trout_two_rod: 'licence_type_radio_trout_two_rod',
+  licence_type_radio_trout_two_rod_payment_summary: 'licence_type_radio_trout_two_rod_payment_summary'
 })
 
 const endDates = aDate => {
@@ -49,15 +49,21 @@ const endDates = aDate => {
   return dates
 }
 
-const createLicence = ({ subtype = 'C', numberOfRods = '3', endDate = new Date() } = {}) => {
+const createLicence = ({ subtype = 'C', numberOfRods = '3', endDate = new Date(), length = '12M' } = {}) => {
+  const permitBase = {
+    '8D': { durationMagnitude: 8, durationDesignator: { description: 'D' } },
+    '1D': { durationMagnitude: 1, durationDesignator: { description: 'D' } },
+    '12M': { durationMagnitude: 12, durationDesignator: { description: 'M' } },
+    fallback: { durationMagnitude: 0, durationDesignator: { description: 'D' } }
+  }
+  const permit = permitBase?.[length] || permitBase.fallback
   let label
-  const mssgs = getMessages()
   switch (subtype) {
     case 'C':
-      label = 'Trout and coarse'
+      label = LICENCE_TYPE['trout-and-coarse']
       break
     case 'S':
-      label = mssgs.licence_type_radio_salmon
+      label = LICENCE_TYPE['salmon-and-sea-trout']
       break
     default:
       label = ''
@@ -66,8 +72,8 @@ const createLicence = ({ subtype = 'C', numberOfRods = '3', endDate = new Date()
   return {
     endDate: endDate.toISOString(),
     permit: {
+      ...permit,
       permitSubtype: { description: subtype, label },
-      durationMagnitude: 12,
       numberOfRods
     }
   }
@@ -119,9 +125,13 @@ describe('The existing licence page', () => {
     })
 
     it.each([
-      [[createLicence()], 1],
-      [[createLicence(), createLicence(), createLicence()], 3]
-    ])('returns an array of licences of the correct length', async (permissions, expectedCount) => {
+      [1, 'single permission', [createLicence()]],
+      [3, 'multiple permissions', [createLicence(), createLicence(), createLicence()]],
+      [1, 'filters licences which are not 12m', [
+        createLicence(),
+        createLicence({ length: '8D' })
+      ]]
+    ])('returns correct number of permissions (%d): %s', async (expectedCount, title, permissions) => {
       const existingPermissions = { permissions }
       const currentPermission = createCurrentPermission()
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
@@ -140,7 +150,7 @@ describe('The existing licence page', () => {
       expect(spy).toBeCalledTimes(existingPermissions.permissions.length)
     })
 
-    it('places a salmon and trout licence first if present', async () => {
+    it('correctly orders licences by type (salmon first) and number of rods', async () => {
       const mssgs = getMessages()
       const { midnight, midday } = endDates(new Date())
       const existingPermissions = {
@@ -157,31 +167,31 @@ describe('The existing licence page', () => {
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
       expect(result.rows).toMatchObject([
         [
-          expect.objectContaining({ html: mssgs.licence_type_radio_salmon }),
+          expect.objectContaining({ html: mssgs.licence_type_radio_salmon_payment_summary }),
           expect.objectContaining({ html: mssgs.licence_type_12m }),
           expect.objectContaining({ html: expect.any(String) }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
-          expect.objectContaining({ html: mssgs.licence_type_radio_salmon }),
+          expect.objectContaining({ html: mssgs.licence_type_radio_salmon_payment_summary }),
           expect.objectContaining({ html: mssgs.licence_type_12m }),
           expect.objectContaining({ html: expect.any(String) }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
-          expect.objectContaining({ html: mssgs.licence_type_radio_trout_three_rod }),
+          expect.objectContaining({ html: mssgs.licence_type_radio_trout_three_rod_payment_summary }),
           expect.objectContaining({ html: mssgs.licence_type_12m }),
           expect.objectContaining({ html: expect.any(String) }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
-          expect.objectContaining({ html: mssgs.licence_type_radio_trout_three_rod }),
+          expect.objectContaining({ html: mssgs.licence_type_radio_trout_three_rod_payment_summary }),
           expect.objectContaining({ html: mssgs.licence_type_12m }),
           expect.objectContaining({ html: expect.any(String) }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
-          expect.objectContaining({ html: mssgs.licence_type_radio_trout_two_rod }),
+          expect.objectContaining({ html: mssgs.licence_type_radio_trout_two_rod_payment_summary }),
           expect.objectContaining({ html: mssgs.licence_type_12m }),
           expect.objectContaining({ html: expect.any(String) }),
           expect.objectContaining({ html: expect.any(String) })
@@ -198,12 +208,6 @@ describe('The existing licence page', () => {
       const currentPermission = createCurrentPermission()
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
       expect(result).toMatchObject({
-        licences: [
-          expect.objectContaining({
-            licenceType: '',
-            numberOfRods: 0
-          })
-        ],
         rows: expect.objectContaining([
           [
             expect.objectContaining({ html: '' }),

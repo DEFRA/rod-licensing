@@ -23,15 +23,12 @@ export const getData = async request => {
         }
         return a.permit.permitSubtype.description === 'S' ? -1 : 1
       })
-      // transform as existingPermission data not same as current permission
-      .map(licence => ({
-        ...licence,
-        licenceType: licence.permit?.permitSubtype?.label || '',
-        numberOfRods: licence.permit?.numberOfRods || 0
-      }))
       .map(licence => {
         const data = {
           ...licence,
+          // transform as existingPermission data not same as current permission
+          licenceType: licence.permit?.permitSubtype?.label || '',
+          numberOfRods: licence.permit?.numberOfRods || 0,
           duration: mssgs.licence_type_12m,
           ends: endDateTime(request, licence.endDate),
           isSalmon: licence.permit.permitSubtype.description === 'S'
@@ -39,7 +36,7 @@ export const getData = async request => {
         return {
           ...data,
           row: [
-            { html: licenceTypeDisplay(licence, mssgs) },
+            { html: licenceTypeDisplay(data, mssgs) },
             { html: data.duration },
             { html: `${data.ends.time}<br/>${data.ends.date}` },
             // placeholder for link to existing licence
@@ -60,7 +57,6 @@ export const getData = async request => {
   return {
     name: `${permission.licensee.firstName} ${permission.licensee.lastName}`,
     isLicenceForYou: permission.isLicenceForYou,
-    licences,
     rows: licences.map(l => l.row),
     notifySalmon: licences[0].isSalmon
   }
