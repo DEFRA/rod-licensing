@@ -5,8 +5,10 @@ import crypto from 'crypto'
 import { REDIS_PORT_DEFAULT } from '../../constants.js'
 
 export class StormPadlockCache {
+  #cache
+
   constructor () {
-    this._cache = createCache({
+    this.#cache = createCache({
       stores: [
         new Keyv({
           store: new KeyvRedis({
@@ -53,7 +55,7 @@ export class StormPadlockCache {
   }
 
   async getCachedToken () {
-    const cachedData = await this._cache.get('storm_token')
+    const cachedData = await this.#cache.get('storm_token')
 
     if (cachedData) {
       return await this.#decryptToken(cachedData)
@@ -71,10 +73,10 @@ export class StormPadlockCache {
     const timeoutWithWiggleRoom = Math.max(timeout - 30, 0)
     const timeoutInMilliseconds = timeoutWithWiggleRoom * 1000
 
-    await this._cache.set('storm_token', encryptedData, timeoutInMilliseconds)
+    await this.#cache.set('storm_token', encryptedData, timeoutInMilliseconds)
   }
 
   async disconnect () {
-    await this._cache.disconnect()
+    await this.#cache.disconnect()
   }
 }
