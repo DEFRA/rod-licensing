@@ -1,4 +1,4 @@
-import { getBearerToken, getUserId } from '../storm-padlock-service.js'
+import { getBearerToken, getUserId, sendPaymentToPadlock } from '../storm-padlock-service.js'
 import { StormPadlockCache } from '../storm-padlock-cache.js'
 
 jest.mock('../storm-padlock-cache.js', () => {
@@ -381,6 +381,80 @@ describe('storm-padlock-service', () => {
           status,
           statusText
         })
+      })
+    })
+  })
+
+  describe('sendPaymentToPadlock', () => {
+    const mockCachedToken = (token = 'foo') => {
+      StormPadlockCache.mockImplementationOnce(() => {
+        return {
+          getCachedToken: jest.fn(async () => token),
+          disconnect: jest.fn(async () => {})
+        }
+      })
+    }
+
+    const mockFetchSuccessResponse = (userId = '123') => {
+      globalThis.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 201
+      })
+    }
+
+    const mockFetchErrorResponse = error => {
+      globalThis.fetch = jest.fn().mockRejectedValueOnce(error)
+    }
+
+    beforeEach(() => {
+      jest.clearAllMocks()
+
+      process.env.STORM_PADLOCK_API_TIMEOUT_MS = '10000'
+      process.env.STORM_PADLOCK_API_INITIATE_PAYMENT_URL = 'https://www.example.com/payment'
+    })
+
+    it('sends expected fetch request', async () => {
+      const expectedToken = 'nice cached token'
+      mockCachedToken(expectedToken)
+      mockFetchSuccessResponse()
+      const expectedBody = {}
+
+      const timeoutSpy = jest.spyOn(AbortSignal, 'timeout').mockImplementationOnce(() => {})
+
+      await sendPaymentToPadlock()
+
+      expect(fetch).toHaveBeenCalledWith('https://www.example.com/payment', {
+        method: 'post',
+        headers: {
+          accept: 'application/problem+json',
+          authorization: `Bearer ${expectedToken}`,
+          'content-type': 'application/x-www-form-urlencoded'
+        },
+        body: expectedBody,
+        signal: expect(timeoutSpy).toHaveBeenCalledWith(10000)
+      })
+    })
+
+    describe('when fetch throws an error', () => {
+      it('logs the correct error message', async () => {
+        mockCachedToken()
+        const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+        const expectedError = new Error('Bad!')
+        mockFetchErrorResponse(expectedError)
+
+        try {
+          await sendPaymentToPadlock()
+        } catch (error) {
+          expect(consoleErrorSpy).toHaveBeenCalledWith('Error requesting InitiatePayment in Storm API', expectedError)
+        }
+      })
+
+      it('throws the error', async () => {
+        mockCachedToken()
+        const expectedError = new Error('Bad!')
+        mockFetchErrorResponse(expectedError)
+
+        await expect(sendPaymentToPadlock()).rejects.toThrow(expectedError)
       })
     })
   })

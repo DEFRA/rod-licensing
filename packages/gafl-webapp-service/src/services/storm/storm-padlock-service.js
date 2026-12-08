@@ -2,6 +2,35 @@ import { StormPadlockCache } from './storm-padlock-cache.js'
 
 const getTimeout = () => Number.parseInt(process.env.STORM_PADLOCK_API_TIMEOUT_MS) || 20000
 
+const buildPaymentBody = () => {
+  return {}
+}
+
+const requestPadlockPayment = async () => {
+  const token = await getBearerToken()
+  const timeout = Number.parseInt(process.env.STORM_PADLOCK_API_TIMEOUT_MS) || STORM_PADLOCK_API_TIMEOUT_MS_DEFAULT
+  const url = process.env.STORM_PADLOCK_API_INITIATE_PAYMENT_URL
+  const paymentBody = buildPaymentBody()
+
+  const options = {
+    method: 'post',
+    headers: {
+      accept: 'application/problem+json',
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/x-www-form-urlencoded'
+    },
+    body: paymentBody,
+    signal: AbortSignal.timeout(timeout)
+  }
+
+  try {
+    return await fetch(url, options)
+  } catch (err) {
+    console.error('Error requesting InitiatePayment in Storm API', err)
+    throw err
+  }
+}
+
 const requestUser = async email => {
   const token = await getBearerToken()
   const url = `${process.env.STORM_PADLOCK_API_USER_URL}?username=${email}`
@@ -84,4 +113,8 @@ export const getUserId = async email => {
     }
     throw new Error(`Failure retrieving UserId for ${email} from Storm API`, responseData)
   }
+}
+
+export const sendPaymentToPadlock = async () => {
+  await requestPadlockPayment()
 }
