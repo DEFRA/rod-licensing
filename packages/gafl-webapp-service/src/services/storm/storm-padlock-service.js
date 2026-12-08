@@ -1,16 +1,55 @@
 import { StormPadlockCache } from './storm-padlock-cache.js'
+import { licenceTypeAndLengthDisplay } from '../../processors/licence-type-display.js'
 
 const getTimeout = () => Number.parseInt(process.env.STORM_PADLOCK_API_TIMEOUT_MS) || 20000
 
-const buildPaymentBody = () => {
-  return {}
+const cardholderName = permission => {
+  if (permission.isLicenceForYou) {
+    return `${permission.licensee.firstName} ${permission.licensee.lastName}`
+  } else {
+    return ''
+  }
 }
 
-const requestPadlockPayment = async () => {
+const buildPaymentBody = (userId, request, transaction) => {
+  return {
+    userId,
+    lockInterface: process.env.STORM_PADLOCK_LOCK_INTERFACE,
+    checkUserReadyForPayment: true,
+    padlockData: {
+      oneTimeToken: {
+        value: transaction.payment.one_time_token,
+        readOnly: true
+      },
+      transactionAmount: {
+        value: transaction.cost,
+        readOnly: true
+      },
+      cardName: {
+        value: cardholderName(transaction.permissions[0]),
+        readOnly: false
+      },
+      reference: {
+        value: transaction.payment.payment_id,
+        readOnly: true
+      },
+      Description: {
+        value: licenceTypeAndLengthDisplay(transaction.permissions[0], request.i18n.getCatalog()),
+        readOnly: true
+      },
+      TransactionReference: {
+        value: transaction.id,
+        readOnly: true
+      }
+    }
+  }
+}
+
+const requestPadlockPayment = async (userId, request, transaction) => {
   const token = await getBearerToken()
   const timeout = Number.parseInt(process.env.STORM_PADLOCK_API_TIMEOUT_MS) || STORM_PADLOCK_API_TIMEOUT_MS_DEFAULT
   const url = process.env.STORM_PADLOCK_API_INITIATE_PAYMENT_URL
-  const paymentBody = buildPaymentBody()
+  const paymentBody = buildPaymentBody(userId, request, transaction)
 
   const options = {
     method: 'post',
@@ -115,6 +154,6 @@ export const getUserId = async email => {
   }
 }
 
-export const sendPaymentToPadlock = async () => {
-  await requestPadlockPayment()
+export const sendPaymentToPadlock = async (userId, request, transaction) => {
+  await requestPadlockPayment(userId, request, transaction)
 }
