@@ -480,7 +480,7 @@ describe('agreed-handler', () => {
         expect(h.redirectWithLanguageCode).toHaveBeenCalledWith(FALLBACK_LICENCE.uri)
       })
 
-      it.each([
+      const errorScenarios = [
         [
           'error.body is null',
           {
@@ -522,7 +522,9 @@ describe('agreed-handler', () => {
             }
           }
         ]
-      ])('rethrows the finalisation error when %s', async (description, errorProperties) => {
+      ]
+
+      it.each(errorScenarios)('rethrows the finalisation error when %s', async (description, errorProperties) => {
         const { request, h } = getTestContext()
 
         const error = Object.assign(new Error('Sales API finalisation error'), errorProperties)
@@ -530,8 +532,18 @@ describe('agreed-handler', () => {
         salesApi.finaliseTransaction.mockRejectedValueOnce(error)
 
         await expect(agreedHandler(request, h)).rejects.toBe(error)
+      })
 
-        expect(h.redirectWithLanguageCode).not.toHaveBeenCalledWith(FALLBACK_LICENCE.uri)
+      it.each(errorScenarios)('does not redirect when %s', async (description, errorProperties) => {
+        const { request, h } = getTestContext()
+
+        const error = Object.assign(new Error('Sales API finalisation error'), errorProperties)
+
+        salesApi.finaliseTransaction.mockRejectedValueOnce(error)
+
+        await agreedHandler(request, h).catch(() => {})
+
+        expect(h.redirectWithLanguageCode).not.toHaveBeenCalled()
       })
     })
 
