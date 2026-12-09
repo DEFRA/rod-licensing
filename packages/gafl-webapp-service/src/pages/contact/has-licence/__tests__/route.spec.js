@@ -127,7 +127,10 @@ describe('The existing licence page', () => {
     it.each([
       [1, 'single permission', [createLicence()]],
       [3, 'multiple permissions', [createLicence(), createLicence(), createLicence()]],
-      [1, 'filters licences which are not 12m', [createLicence(), createLicence({ length: '8D' })]]
+      [1, 'filters licences which are not 12m', [
+        createLicence(),
+        createLicence({ length: '8D' })
+      ]]
     ])('returns correct number of permissions (%d): %s', async (expectedCount, title, permissions) => {
       const existingPermissions = { permissions }
       const currentPermission = createCurrentPermission()
@@ -138,7 +141,9 @@ describe('The existing licence page', () => {
     it('calls licenceTypeDisplay for each licence', async () => {
       const spy = jest.spyOn(licenceProcessors, 'licenceTypeDisplay')
       const existingPermissions = {
-        permissions: [createLicence(), createLicence(), createLicence(), createLicence(), createLicence()]
+        permissions: [
+          createLicence(), createLicence(), createLicence(), createLicence(), createLicence()
+        ]
       }
       const currentPermission = createCurrentPermission()
       await getData(getSampleRequest(existingPermissions, currentPermission))
@@ -196,7 +201,9 @@ describe('The existing licence page', () => {
     it('returns an empty licence type for licence with an unrecognised permit subtype', async () => {
       const mssgs = getMessages()
       const existingPermissions = {
-        permissions: [createLicence({ subtype: 'W', numberOfRods: '' })]
+        permissions: [
+          createLicence({ subtype: 'W', numberOfRods: '' })
+        ]
       }
       const currentPermission = createCurrentPermission()
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
