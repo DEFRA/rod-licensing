@@ -3,6 +3,7 @@ import { DATE_OF_BIRTH } from '../../../uri.js'
 import { ageConcessionHelper } from '../../../processors/concession-helper.js'
 import { cacheDateFormat } from '../../../processors/date-and-time-display.js'
 import { onLengthChange } from '../../licence-details/licence-length/update-transaction.js'
+import { updateExistingPermissions } from '../../../processors/permissions-helper.js'
 
 /**
  * Transfer the validated page object
@@ -11,6 +12,7 @@ import { onLengthChange } from '../../licence-details/licence-length/update-tran
  */
 export default async request => {
   const { payload } = await request.cache().helpers.page.getCurrentPermission(DATE_OF_BIRTH.page)
+  const status = await request.cache().helpers.status.getCurrentPermission()
 
   const dateOfBirth = moment({
     year: payload['date-of-birth-year'],
@@ -30,4 +32,8 @@ export default async request => {
 
   // Write the permission down
   await request.cache().helpers.transaction.setCurrentPermission(permission)
+
+  if (status.fromSummary) {
+    await updateExistingPermissions(request, permission.licensee)
+  }
 }

@@ -112,6 +112,7 @@ export default [
     current: NAME,
     next: {
       [CommonResults.OK]: { page: DATE_OF_BIRTH },
+      [ShowDigitalLicencePages.INTERRUPT]: { page: HAS_LICENCE },
       [CommonResults.SUMMARY]: { page: LICENCE_SUMMARY }
     },
     backLink: s => (s.fromSummary ? LICENCE_SUMMARY.uri : LICENCE_FOR.uri)
@@ -122,6 +123,7 @@ export default [
     next: {
       [CommonResults.OK]: { page: DISABILITY_CONCESSION },
       [ageConcessionResults.NO_LICENCE_REQUIRED]: { page: NO_LICENCE_REQUIRED },
+      [ShowDigitalLicencePages.INTERRUPT]: { page: HAS_LICENCE },
       [CommonResults.SUMMARY]: { page: LICENCE_SUMMARY }
     },
     backLink: s => (s.fromSummary ? LICENCE_SUMMARY.uri : NAME.uri)
@@ -202,7 +204,8 @@ export default [
   {
     current: ADDRESS_ENTRY,
     next: {
-      [ShowDigitalLicencePages.YES]: { page: HAS_LICENCE },
+      [ShowDigitalLicencePages.YES]: { page: LICENCE_FULFILMENT },
+      [ShowDigitalLicencePages.INTERRUPT]: { page: HAS_LICENCE },
       [ShowDigitalLicencePages.NO]: { page: CONTACT },
       [CommonResults.SUMMARY]: { page: CONTACT_SUMMARY }
     },
@@ -213,6 +216,7 @@ export default [
     current: ADDRESS_SELECT,
     next: {
       [ShowDigitalLicencePages.YES]: { page: HAS_LICENCE },
+      [ShowDigitalLicencePages.INTERRUPT]: { page: HAS_LICENCE },
       [ShowDigitalLicencePages.NO]: { page: CONTACT },
       [CommonResults.SUMMARY]: { page: CONTACT_SUMMARY }
     },

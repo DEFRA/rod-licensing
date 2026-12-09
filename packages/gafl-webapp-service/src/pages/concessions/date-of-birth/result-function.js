@@ -1,4 +1,4 @@
-import { CommonResults } from '../../../constants.js'
+import { CommonResults, ShowDigitalLicencePages } from '../../../constants.js'
 
 export const ageConcessionResults = {
   NO_LICENCE_REQUIRED: 'no-licence-required',
@@ -15,5 +15,10 @@ export default async request => {
     return ageConcessionResults.NO_LICENCE_REQUIRED
   }
 
-  return status.fromSummary ? CommonResults.SUMMARY : CommonResults.OK
+  if (status.fromSummary) {
+    return (permission.licenceLength === '12M')
+      ? ShowDigitalLicencePages.INTERRUPT
+      : CommonResults.SUMMARY
+  }
+  return CommonResults.OK
 }

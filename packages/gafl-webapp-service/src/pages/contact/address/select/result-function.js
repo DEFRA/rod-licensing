@@ -4,6 +4,9 @@ import { isPhysical } from '../../../../processors/licence-type-display.js'
 export default async request => {
   const status = await request.cache().helpers.status.getCurrentPermission()
   const permission = await request.cache().helpers.transaction.getCurrentPermission()
+  if (permission.licenceLength === '12M') {
+    return ShowDigitalLicencePages.INTERRUPT
+  }
   if (status.fromSummary === CONTACT_SUMMARY_SEEN) {
     return CommonResults.SUMMARY
   }
