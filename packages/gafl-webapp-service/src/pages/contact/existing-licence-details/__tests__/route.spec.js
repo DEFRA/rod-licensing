@@ -5,10 +5,10 @@ import { CONCESSION } from '../../../../processors/mapping-constants.js'
 jest.mock('../../../../routes/page-route.js')
 
 const getMessages = () => ({
-  age_junior_concession: 'Junior (13 to 16)',
-  age_junior: 'junior ',
-  age_senior_concession: 'Age 66 or over',
-  age_senior: 'Senior'
+  age_junior_concession: 'age_junior_concession',
+  age_junior: 'age_junior',
+  age_senior_concession: 'age_senior_concession',
+  age_senior: 'age_senior'
 })
 const createPermission = (referenceNumber) => {
   const date = new Date()
