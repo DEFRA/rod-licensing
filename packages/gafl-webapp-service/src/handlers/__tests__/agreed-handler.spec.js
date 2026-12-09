@@ -530,8 +530,22 @@ describe('agreed-handler', () => {
         salesApi.finaliseTransaction.mockRejectedValueOnce(error)
 
         await expect(agreedHandler(request, h)).rejects.toBe(error)
+      })
 
-        expect(h.redirectWithLanguageCode).not.toHaveBeenCalledWith(FALLBACK_LICENCE.uri)
+      it('does not redirect when an unexpected finalisation error is thrown', async () => {
+        const { request, h } = getTestContext()
+
+        const error = Object.assign(new Error('Sales API finalisation error'), {
+          status: 500,
+          body: {
+            data: { errorCode: 'UNRELATED_ERROR' }
+          }
+        })
+        salesApi.finaliseTransaction.mockRejectedValueOnce(error)
+
+        await agreedHandler(request, h).catch(() => {})
+
+        expect(h.redirectWithLanguageCode).not.toHaveBeenCalled()
       })
     })
 
