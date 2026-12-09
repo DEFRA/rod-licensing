@@ -1,4 +1,13 @@
 
+## v1.78.0-rc.11 (2026-12-09)
+
+#### :rocket: Enhancement
+* `gafl-webapp-service`
+  * [#2489](https://github.com/DEFRA/rod-licensing/pull/2489) Add 'has existing licence' page ([@irisfaraway](https://github.com/irisfaraway))
+
+#### Committers: 1
+- Iris Faraway ([@irisfaraway](https://github.com/irisfaraway))
+
 ## v1.78.0-rc.10 (2026-11-25)
 
 #### :rocket: Enhancement
