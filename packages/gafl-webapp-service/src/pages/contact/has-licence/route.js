@@ -1,4 +1,4 @@
-import { HAS_LICENCE, LICENCE_FULFILMENT } from '../../../uri.js'
+import { HAS_LICENCE, LICENCE_FULFILMENT, EXISTING_LICENCE_BASE } from '../../../uri.js'
 import pageRoute from '../../../routes/page-route.js'
 import { nextPage } from '../../../routes/next-page.js'
 import GetDataRedirect from '../../../handlers/get-data-redirect.js'
@@ -23,6 +23,8 @@ export const getData = async request => {
         return a.permit.permitSubtype.description === 'S' ? -1 : 1
       })
       .map(licence => {
+        const licenceDetails = permission.isLicenceForYou ? `${EXISTING_LICENCE_BASE.uri}/${licence?.referenceNumber || ''}` : null
+
         const data = {
           ...licence,
           // transform as existingPermission data not same as current permission
@@ -30,7 +32,10 @@ export const getData = async request => {
           numberOfRods: licence.permit?.numberOfRods || 0,
           duration: mssgs.licence_type_12m,
           ends: endDateTime(request, licence.endDate),
-          isSalmon: licence.permit.permitSubtype.description === 'S'
+          isSalmon: licence.permit.permitSubtype.description === 'S',
+          uri: {
+            licenceDetails
+          }
         }
         return {
           ...data,
@@ -38,8 +43,9 @@ export const getData = async request => {
             { html: licenceTypeDisplay(data, mssgs) },
             { html: data.duration },
             { html: `${data.ends.time}<br/>${data.ends.date}` },
-            // placeholder for link to existing licence
-            { html: '' }
+            {
+              html: data.uri?.licenceDetails ? `<a href="${data.uri.licenceDetails}">${mssgs.interrupt_view_licence_details}</a>` : ''
+            }
           ]
         }
       })
