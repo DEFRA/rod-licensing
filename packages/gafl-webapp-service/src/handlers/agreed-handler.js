@@ -80,13 +80,11 @@ const createRecurringPayment = async (request, transaction, status) => {
   await request.cache().helpers.transaction.set(transaction)
 }
 
-const paymentJournalData = paymentResponse => {
-  return {
-    paymentReference: paymentResponse.payment_id,
-    paymentTimestamp: paymentResponse.created_date,
-    paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.InProgress
-  }
-}
+const paymentJournalData = ({ payment_id: paymentReference, created_date: paymentTimestamp }) => ({
+  paymentReference,
+  paymentTimestamp,
+  paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.InProgress
+})
 
 const transactionPaymentData = paymentResponse => {
   const payment = {

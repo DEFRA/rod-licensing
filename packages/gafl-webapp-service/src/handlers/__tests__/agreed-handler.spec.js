@@ -9,6 +9,22 @@ import { PAYMENT_JOURNAL_STATUS_CODES, GOVUK_PAY_ERROR_STATUS_CODES } from '@def
 import agreedHandler from '../agreed-handler.js'
 import Boom from '@hapi/boom'
 
+jest.mock('@defra-fish/business-rules-lib', () => ({
+  GOVUK_PAY_ERROR_STATUS_CODES: {
+    REJECTED: 'rejected-code',
+    EXPIRED: 'expired-code',
+    USER_CANCELLED: 'cancelled-code',
+    ERROR: 'error-code',
+    NOT_FOUND: 'not-found-code'
+  },
+  PAYMENT_JOURNAL_STATUS_CODES: {
+    InProgress: 'in progress payment',
+    Cancelled: 'cancelled payment',
+    Failed: 'failed payment',
+    Expired: 'expired payment',
+    Completed: 'completed payment'
+  }
+}))
 jest.mock('@defra-fish/connectors-lib', () => ({
   salesApi: {
     createTransaction: jest.fn(),
