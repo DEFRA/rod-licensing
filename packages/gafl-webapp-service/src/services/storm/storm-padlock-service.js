@@ -50,19 +50,17 @@ const requestPadlockPayment = async (userId, request, transaction) => {
   const url = process.env.STORM_PADLOCK_API_INITIATE_PAYMENT_URL
   const paymentBody = buildPaymentBody(userId, request, transaction)
 
-  const options = {
-    method: 'post',
-    headers: {
-      accept: 'application/problem+json',
-      authorization: `Bearer ${token}`,
-      'content-type': 'application/x-www-form-urlencoded'
-    },
-    body: paymentBody,
-    signal: AbortSignal.timeout(getTimeout())
-  }
-
   try {
-    return await fetch(url, options)
+    return await fetch(url, {
+      method: 'post',
+      headers: {
+        accept: 'application/problem+json',
+        authorization: `Bearer ${token}`,
+        'content-type': 'application/x-www-form-urlencoded'
+      },
+      body: paymentBody,
+      signal: AbortSignal.timeout(getTimeout())
+    })
   } catch (err) {
     console.error('Error requesting InitiatePayment in Storm API', err)
     throw err
