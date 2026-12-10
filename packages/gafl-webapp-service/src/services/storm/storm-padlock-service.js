@@ -47,7 +47,6 @@ const buildPaymentBody = (userId, request, transaction) => {
 
 const requestPadlockPayment = async (userId, request, transaction) => {
   const token = await getBearerToken()
-  const timeout = Number.parseInt(process.env.STORM_PADLOCK_API_TIMEOUT_MS) || STORM_PADLOCK_API_TIMEOUT_MS_DEFAULT
   const url = process.env.STORM_PADLOCK_API_INITIATE_PAYMENT_URL
   const paymentBody = buildPaymentBody(userId, request, transaction)
 
@@ -59,7 +58,7 @@ const requestPadlockPayment = async (userId, request, transaction) => {
       'content-type': 'application/x-www-form-urlencoded'
     },
     body: paymentBody,
-    signal: AbortSignal.timeout(timeout)
+    signal: AbortSignal.timeout(getTimeout())
   }
 
   try {
