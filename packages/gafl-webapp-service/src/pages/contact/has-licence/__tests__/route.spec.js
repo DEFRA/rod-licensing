@@ -49,13 +49,20 @@ const endDates = aDate => {
   return dates
 }
 
-const createLicence = ({ subtype = 'C', numberOfRods = '3', endDate = new Date(), referenceNumber, length = '12M' } = {}) => {
+const createLicence = ({
+  subtype = 'C',
+  numberOfRods = '3',
+  endDate = new Date(new Date().getFullYear() + 1, 2, 10, 5),
+  referenceNumber,
+  length = '12M'
+} = {}) => {
   const permitBase = {
     '8D': { durationMagnitude: 8, durationDesignator: { description: 'D' } },
     '1D': { durationMagnitude: 1, durationDesignator: { description: 'D' } },
     '12M': { durationMagnitude: 12, durationDesignator: { description: 'M' } },
     fallback: { durationMagnitude: 0, durationDesignator: { description: 'D' } }
   }
+
   const permit = permitBase?.[length] || permitBase.fallback
   let label
   switch (subtype) {
@@ -194,35 +201,37 @@ describe('The existing licence page', () => {
         [
           expect.objectContaining({ html: mssgs.licence_type_radio_salmon_payment_summary }),
           expect.objectContaining({ html: mssgs.licence_type_12m }),
-          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.stringContaining('12:00pm (midday)<br/>5 March') }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
           expect.objectContaining({ html: mssgs.licence_type_radio_salmon_payment_summary }),
           expect.objectContaining({ html: mssgs.licence_type_12m }),
-          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.stringContaining('12:00pm (midday)<br/>5 March') }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
           expect.objectContaining({ html: mssgs.licence_type_radio_trout_three_rod_payment_summary }),
           expect.objectContaining({ html: mssgs.licence_type_12m }),
-          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.stringContaining('11:59pm<br/>4 March') }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
           expect.objectContaining({ html: mssgs.licence_type_radio_trout_three_rod_payment_summary }),
           expect.objectContaining({ html: mssgs.licence_type_12m }),
-          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.stringContaining('11:59pm<br/>4 March') }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
           expect.objectContaining({ html: mssgs.licence_type_radio_trout_two_rod_payment_summary }),
           expect.objectContaining({ html: mssgs.licence_type_12m }),
-          expect.objectContaining({ html: expect.any(String) }),
+          // time determined by test run
+          expect.objectContaining({ html: expect.stringContaining('5:00am<br/>10 March') }),
           expect.objectContaining({ html: expect.any(String) })
         ]
       ])
     })
+
     it('returns an empty licence type for licence with an unrecognised permit subtype', async () => {
       const mssgs = getMessages()
       const existingPermissions = {
