@@ -7,7 +7,7 @@ import {
   mockStagedTransactionRecord
 } from '../../../__mocks__/test-data.js'
 import { TRANSACTION_STAGING_TABLE, TRANSACTION_QUEUE } from '../../../config.js'
-import BusinessRulesLib from '@defra-fish/business-rules-lib'
+import BusinessRulesLib, { TRANSACTION_FINALISATION_ERROR_CODES } from '@defra-fish/business-rules-lib'
 import moment from 'moment'
 import { TRANSACTION_STATUS } from '../constants.js'
 import permissionsService from '../../permissions.service.js'
@@ -33,7 +33,8 @@ jest.mock('../../contacts.service.js', () => ({
 
 jest.mock('@defra-fish/business-rules-lib', () => ({
   POCL_TRANSACTION_SOURCES: ['Post Office Sales', 'DDE File'],
-  START_AFTER_PAYMENT_MINUTES: 30
+  START_AFTER_PAYMENT_MINUTES: 30,
+  TRANSACTION_FINALISATION_ERROR_CODES: { FALLBACK_LICENCE: 'FALLBACK_LICENCE' }
 }))
 
 jest.mock('@defra-fish/connectors-lib', () => {
@@ -340,6 +341,22 @@ describe('transaction service', () => {
         } catch (e) {}
 
         expect(updatePaymentJournal).toHaveBeenCalledWith(mockRecord.id, expect.objectContaining({ eligibleForEarlyMopUp: true }))
+      })
+
+      it('identifies an SQS send failure as requiring the fallback licence page', async () => {
+        const {
+          mockRecord: { id }
+        } = sqsFailureSetup()
+
+        await expect(
+          finaliseTransaction({
+            id,
+            payment: getSamplePayment()
+          })
+        ).rejects.toMatchObject({
+          isBoom: true,
+          data: { errorCode: TRANSACTION_FINALISATION_ERROR_CODES.FALLBACK_LICENCE }
+        })
       })
 
       it('throws an internal server error if the SQS message fails to send', async () => {
