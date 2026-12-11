@@ -7,6 +7,101 @@
 #### Committers: 1
 - Phil Benson ([@jaucourt](https://github.com/jaucourt))
 
+## v1.77.1 (2026-11-12)
+
+#### :rocket: Enhancement
+* [#2516](https://github.com/DEFRA/rod-licensing/pull/2516) SEMVER-PATCH: Release v1.77.1 ([@jaucourt](https://github.com/jaucourt))
+
+#### Committers: 1
+- Phil Benson ([@jaucourt](https://github.com/jaucourt))
+
+
+## v1.78.0-rc.11 (2026-12-09)
+
+#### :rocket: Enhancement
+* `gafl-webapp-service`
+  * [#2489](https://github.com/DEFRA/rod-licensing/pull/2489) Add 'has existing licence' page ([@irisfaraway](https://github.com/irisfaraway))
+
+#### Committers: 1
+- Iris Faraway ([@irisfaraway](https://github.com/irisfaraway))
+
+## v1.78.0-rc.10 (2026-11-25)
+
+#### :rocket: Enhancement
+* `gafl-webapp-service`
+  * [#2521](https://github.com/DEFRA/rod-licensing/pull/2521) ITHC: HTTP security headers not implemented and not securely configured ([@lailien3](https://github.com/lailien3))
+
+#### :bug: Bug Fix
+* `gafl-webapp-service`
+  * [#2521](https://github.com/DEFRA/rod-licensing/pull/2521) ITHC: HTTP security headers not implemented and not securely configured ([@lailien3](https://github.com/lailien3))
+
+#### Committers: 1
+- laila ([@lailien3](https://github.com/lailien3))
+
+## v1.78.0-rc.9 (2026-11-24)
+
+#### :bug: Bug Fix
+* `gafl-webapp-service`
+  * [#2522](https://github.com/DEFRA/rod-licensing/pull/2522) ITHC: Cross-site scripting in some back links ([@Lawrence-Sithole-Def](https://github.com/Lawrence-Sithole-Def))
+
+#### Committers: 1
+- [@Lawrence-Sithole-Def](https://github.com/Lawrence-Sithole-Def)
+
+
+## v1.78.0-rc.6 (2026-11-17)
+
+#### :bug: Bug Fix
+* `business-rules-lib`, `gafl-webapp-service`, `sales-api-service`
+  * [#2510](https://github.com/DEFRA/rod-licensing/pull/2510) ITHC - Poor input sanitation ([@Lawrence-Sithole-Def](https://github.com/Lawrence-Sithole-Def))
+
+#### Committers: 1
+- [@Lawrence-Sithole-Def](https://github.com/Lawrence-Sithole-Def)
+
+
+## v1.78.0-rc.4 (2026-11-16)
+
+#### :bug: Bug Fix
+* `recurring-payments-job`
+  * [#2509](https://github.com/DEFRA/rod-licensing/pull/2509) Stop logging declined RP job payments as errors ([@lailien3](https://github.com/lailien3))
+
+#### Committers: 1
+- laila ([@lailien3](https://github.com/lailien3))
+
+## v1.78.0-rc.3 (2026-11-13)
+
+#### :rocket: Enhancement
+* [#2518](https://github.com/DEFRA/rod-licensing/pull/2518) Node v22.23.5 ([@jaucourt](https://github.com/jaucourt))
+
+#### Committers: 1
+- Phil Benson ([@jaucourt](https://github.com/jaucourt))
+
+## v1.78.0-rc.2 (2026-11-12)
+
+#### :bug: Bug Fix
+* `sales-api-service`
+  * [#2506](https://github.com/DEFRA/rod-licensing/pull/2506) 12 month licences starting on 1st March finish on 28th February of the following year even if it's a leap year ([@lailien3](https://github.com/lailien3))
+
+#### Committers: 1
+- laila ([@lailien3](https://github.com/lailien3))
+
+## v1.78.0-rc.1 (2026-11-11)
+
+#### :rocket: Enhancement
+* `gafl-webapp-service`
+  * [#2488](https://github.com/DEFRA/rod-licensing/pull/2488) Abstract licence display component ([@jaucourt](https://github.com/jaucourt))
+
+#### Committers: 1
+- Phil Benson ([@jaucourt](https://github.com/jaucourt))
+
+## v1.78.0-rc.0 (2026-11-10)
+
+#### :rocket: Enhancement
+* `gafl-webapp-service`
+  * [#2495](https://github.com/DEFRA/rod-licensing/pull/2495) Upgrade GOVUK Frontend to v6 ([@mark-a-roberts](https://github.com/mark-a-roberts))
+
+#### Committers: 1
+- Mark Roberts ([@mark-a-roberts](https://github.com/mark-a-roberts))
+
 
 ## v1.77.0-rc.18 (2026-11-05)
 

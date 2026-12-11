@@ -1,5 +1,4 @@
 {% extends "template.njk" %}
-{% set assetPath = "/public/assets/rebrand" %}
 
 {% if not journeyBeginning %}
     <meta name="robots" content="noindex">
@@ -7,6 +6,7 @@
 
 {% from "cookie-banner/macro.njk" import govukCookieBanner %}
 {% from "header/macro.njk" import govukHeader %}
+{% from "service-navigation/macro.njk" import govukServiceNavigation %}
 {% from "button/macro.njk" import govukButton %}
 {% from "back-link/macro.njk" import govukBackLink %}
 
@@ -14,7 +14,7 @@
     {% set htmlLang = "cy" %}
 {% endif %}
 
-{% set govukRebrand = true %}
+{% set assetPath = "public/assets" %}
 
 {% macro csrf() %}
     <div><input type="hidden" name="{{CSRF_TOKEN_NAME}}" value="{{CSRF_TOKEN_VALUE}}"></div>
@@ -40,7 +40,6 @@
     {% if displayAnalytics and not analyticsMessageDisplayed %}
       {% if not analyticsSelected %}
         {{ govukCookieBanner({
-          rebrand: true,
           ariaLabel: mssgs.analytics_banner_title,
           messages: [
             {
@@ -90,7 +89,6 @@
         {% endif %}
 
         {{ govukCookieBanner({
-          rebrand: true,
           ariaLabel: mssgs.analytics_banner_title,
           messages: [
             {
@@ -111,13 +109,15 @@
     {% endif %}
 
     {{ govukHeader({
-      rebrand: true,
       assetsPath: assetPath + '/images',
       homepageUrl: "https://www.gov.uk/",
       serviceUrl: "/",
       classes: "no-print",
-      containerClasses: "govuk-width-container",
-      serviceName: mssgs.header_service_name if not TELESALES else "Get a rod fishing licence (TELESALES)"
+      containerClasses: "govuk-width-container"
+    }) }}
+    {{ govukServiceNavigation({
+      serviceName: mssgs.header_service_name if not TELESALES else "Get a rod fishing licence (TELESALES)",
+      serviceUrl: "/"
     }) }}
   </form>
 {% endblock %}
