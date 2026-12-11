@@ -11,7 +11,7 @@ export const licenceTypeDisplay = (permission, mssgs) => {
   if (permission.licenceType === mappings.LICENCE_TYPE['salmon-and-sea-trout']) {
     typesStrArr.push(mssgs.licence_type_radio_salmon_payment_summary)
   } else if (permission.licenceType === mappings.LICENCE_TYPE['trout-and-coarse']) {
-    if (permission.numberOfRods === '2') {
+    if (Number(permission.numberOfRods) === 2) {
       typesStrArr.push(mssgs.licence_type_radio_trout_two_rod_payment_summary)
     } else {
       typesStrArr.push(mssgs.licence_type_radio_trout_three_rod_payment_summary)
