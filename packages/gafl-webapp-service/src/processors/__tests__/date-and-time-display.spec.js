@@ -1,4 +1,4 @@
-import { displayStartTime, displayEndTime, displayExpiryDate, advancePurchaseDateMoment, endDateTime } from '../date-and-time-display.js'
+import { displayStartTime, displayEndTime, displayExpiryDate, advancePurchaseDateMoment } from '../date-and-time-display.js'
 import moment from 'moment-timezone'
 
 jest.mock('moment-timezone', () => ({
@@ -73,7 +73,7 @@ describe('displayStartTime', () => {
   })
 })
 
-describe('endDateTime', () => {
+describe('displayEndTime', () => {
   it('permission licence end date is passed to moment', () => {
     moment.utc.mockReturnValue({
       tz: () => ({
@@ -81,25 +81,10 @@ describe('endDateTime', () => {
       })
     })
     const endDate = Symbol('endDate')
-    endDateTime(getSampleRequest(), endDate)
+    displayEndTime(getSampleRequest(), { endDate })
     expect(moment.utc).toHaveBeenCalledWith(endDate, null, expect.any(String))
   })
 
-  it.each([
-    ['2020-01-06T12:00:00.000Z', { time: '12:00pm (midday)', date: '6 January 2020' }],
-    ['2020-08-06T11:00:00.000Z', { time: '12:00pm (midday)', date: '6 August 2020' }],
-    ['2020-01-01T00:00:00.000Z', { time: '11:59pm', date: '31 December 2019' }],
-    ['2020-01-01T00:01:00.000Z', { time: '12:01am', date: '1 January 2020' }],
-    ['2020-01-01T15:00:00.000Z', { time: '3:00pm', date: '1 January 2020' }]
-  ])('creates a date/time object with correct format, when permission date is %s and current date and time is %s', (endDate, expectedResult) => {
-    const realMoment = jest.requireActual('moment-timezone')
-    moment.utc.mockReturnValueOnce(realMoment(endDate))
-    const endTime = endDateTime(getSampleRequest(), { endDate })
-    return expect(endTime).toEqual(expectedResult)
-  })
-})
-
-describe('displayEndTime', () => {
   it.each([
     ['2020-01-06T12:00:00.000Z', '12:00pm (midday) on 6 January 2020'],
     ['2020-08-06T11:00:00.000Z', '12:00pm (midday) on 6 August 2020'],
@@ -109,8 +94,8 @@ describe('displayEndTime', () => {
   ])('displays the date in the correct format, when permission date is %s and current date and time is %s', (endDate, expectedResult) => {
     const realMoment = jest.requireActual('moment-timezone')
     moment.utc.mockReturnValueOnce(realMoment(endDate))
-    const endTime = displayEndTime(getSampleRequest(), { endDate })
-    return expect(endTime).toEqual(expectedResult)
+    const startTime = displayEndTime(getSampleRequest(), { endDate })
+    return expect(startTime).toEqual(expectedResult)
   })
 })
 

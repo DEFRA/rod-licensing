@@ -7,6 +7,8 @@ export default async request => {
 
   if (status.fromSummary === CONTACT_SUMMARY_SEEN) {
     return CommonResults.SUMMARY
+  } else if (isPhysical(permission)) {
+    return ShowDigitalLicencePages.YES
   }
-  return isPhysical(permission) ? ShowDigitalLicencePages.YES : ShowDigitalLicencePages.NO
+  return ShowDigitalLicencePages.NO
 }
