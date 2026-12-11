@@ -311,20 +311,25 @@ describe('storm-padlock-service', () => {
       process.env.STORM_PADLOCK_API_USER_URL = 'https://www.example.com/users'
     })
 
-    it('sends expected fetch request', async () => {
-      const expectedToken = 'nice cached token'
-      mockCachedToken(expectedToken)
+    it.each([
+      ['user@example.com', 'nice-cached-token', 'https://www.example.com/api'],
+      ['AnotherUser@example.com', 'another-token', 'https://test.example.com/users'],
+      ['user.the.3rd@example.com', 'token999999', 'https://example.com/userApi']
+    ])('sends expected fetch request', async (email, token, url) => {
+      process.env.STORM_PADLOCK_API_USER_URL = url
+      mockCachedToken(token)
       mockFetchSuccessResponse()
 
       const timeoutSpy = jest.spyOn(AbortSignal, 'timeout').mockImplementationOnce(() => {})
+      const expectedUrl = `${url}?username=${email}`
 
-      await getUserId('user@example.com')
+      await getUserId(email)
 
-      expect(fetch).toHaveBeenCalledWith('https://www.example.com/users?username=user@example.com', {
+      expect(fetch).toHaveBeenCalledWith(expectedUrl, {
         method: 'get',
         headers: {
           accept: 'application/json, application/problem+json',
-          authorization: `Bearer ${expectedToken}`
+          authorization: `Bearer ${token}`
         },
         signal: expect(timeoutSpy).toHaveBeenCalledWith(10000)
       })
