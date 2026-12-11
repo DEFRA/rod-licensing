@@ -1,10 +1,12 @@
 import { preparePayment, prepareRecurringPaymentAgreement } from '../payment.js'
 import { licenceTypeAndLengthDisplay } from '../licence-type-display.js'
+import { useStormPadlock } from '../storm-padlock-helper.js'
 import { addLanguageCodeToUri } from '../uri-helper.js'
 import { AGREED } from '../../uri.js'
 import db from 'debug'
 const { value: debug } = db.mock.results[db.mock.calls.findIndex(c => c[0] === 'webapp:payment-processors')]
 
+jest.mock('../storm-padlock-helper.js')
 jest.mock('../uri-helper.js')
 
 jest.mock('../licence-type-display.js')
@@ -234,6 +236,56 @@ describe('preparePayment', () => {
       const result = preparePayment(createRequest(), recurringPaymentTransaction)
 
       expect(result.set_up_agreement).toBe(agreementId)
+    })
+  })
+
+  it('sets moto to true if the channel is telesales', () => {
+    process.env.CHANNEL = 'telesales'
+    const result = preparePayment(createRequest(), createTransaction())
+
+    expect(result.moto).toBe(true)
+  })
+
+  it.each(['not-telesales', undefined, null])('sets moto to false if the channel is %s instead of telesales', channel => {
+    process.env.CHANNEL = channel
+    const result = preparePayment(createRequest(), createTransaction())
+
+    expect(result.moto).toBe(false)
+  })
+
+  describe('if Storm Padlock should not be active', () => {
+    beforeEach(() => {
+      useStormPadlock.mockReturnValueOnce(false)
+    })
+
+    it('does not include authorisation_mode', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.authorisation_mode).toBe(undefined)
+    })
+  })
+
+  describe('if Storm Padlock should be active', () => {
+    beforeEach(() => {
+      useStormPadlock.mockReturnValueOnce(true)
+    })
+
+    it('sets authorisation_mode to moto_api', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.authorisation_mode).toBe('moto_api')
+    })
+
+    it('does not set return_url', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.return_url).toBe(undefined)
+    })
+
+    it('does not set language', () => {
+      const result = preparePayment(createRequest(), createTransaction())
+
+      expect(result.language).toBe(undefined)
     })
   })
 })
