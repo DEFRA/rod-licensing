@@ -67,7 +67,8 @@ describe('licenceTypeDisplay', () => {
   it.each([
     ['Salmon and sea trout', null, 'salmon and sea trout'],
     ['Trout and coarse', '2', 'trout and coarse (up to 2 rods)'],
-    ['Trout and coarse', '3', 'trout and coarse (up to 3 rods)']
+    ['Trout and coarse', '3', 'trout and coarse (up to 3 rods)'],
+    ['Trout and coarse', 2, 'trout and coarse (up to 2 rods)' ]  // verify numberOfRods can be string or number
   ])('returns correct licence type', (licenceType, numberOfRods, expected) => {
     const permission = getPermission({ licenceType, numberOfRods })
     const result = licenceTypeDisplay(permission, getCatalog())

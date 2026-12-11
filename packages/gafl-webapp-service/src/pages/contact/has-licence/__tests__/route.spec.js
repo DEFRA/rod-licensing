@@ -114,14 +114,21 @@ describe('The existing licence page', () => {
 
   describe('getData', () => {
     it.each([
-      ['senior concession is present', createCurrentPermission({ concessions: [{ type: CONCESSION.SENIOR }] })],
-      ['junior concession is present', createCurrentPermission({ concessions: [{ type: CONCESSION.JUNIOR }] })],
       ['licence applied for is not 12M', createCurrentPermission({ licenceLength: '8D' })]
     ])('redirects to the licence fulfilment page when %s', async (title, currentPermission) => {
-      const existingPermissions = { permissions: [] }
+      const existingPermissions = { permissions: [ createLicence()] }
       const getDataRedirectError = new GetDataRedirect(CONTACT.uri)
-      const func = async () => await getData(getSampleRequest(existingPermissions, currentPermission))
+      const func = getData(getSampleRequest(existingPermissions, currentPermission))
       await expect(func).rejects.toThrow(getDataRedirectError)
+    })
+
+    it.each( [
+      ['senior concession is present', createCurrentPermission({ concessions: [{ type: CONCESSION.SENIOR }] })],
+      ['junior concession is present', createCurrentPermission({ concessions: [{ type: CONCESSION.JUNIOR }] })],
+    ])('does not redirect to the licence fulfilment page when %s', async (title, currentPermission) => {
+      const existingPermissions = { permissions: [ createLicence()] }
+      const func = getData(getSampleRequest(existingPermissions, currentPermission))
+      await expect(func).resolves.toEqual(expect.objectContaining({ rows: expect.any(Array) }))
     })
 
     it.each([
