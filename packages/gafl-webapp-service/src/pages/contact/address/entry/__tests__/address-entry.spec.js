@@ -14,7 +14,8 @@ import {
   LICENCE_TYPE,
   NAME,
   NEW_TRANSACTION,
-  NEWSLETTER, HAS_LICENCE
+  NEWSLETTER,
+  HAS_LICENCE
 } from '../../../../../uri.js'
 import { ADULT_TODAY, JUNIOR_TODAY, dobHelper } from '../../../../../__mocks__/test-utils-business-rules'
 import { licenceToStart } from '../../../../licence-details/licence-to-start/update-transaction'

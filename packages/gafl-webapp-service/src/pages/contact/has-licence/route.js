@@ -51,7 +51,7 @@ export const getData = async request => {
      * no existing permissions
      * licence being applied for is not 12M or junior/senior
    */
-  if ((!licences.length) || permission.licenceLength !== '12M' || getAgeConcession(permission)) {
+  if (!licences.length || permission.licenceLength !== '12M' || getAgeConcession(permission)) {
     throw new GetDataRedirect(LICENCE_FULFILMENT.uri)
   }
   return {

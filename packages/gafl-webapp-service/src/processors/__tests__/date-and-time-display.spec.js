@@ -91,12 +91,15 @@ describe('endDateTime', () => {
     ['2020-01-01T00:00:00.000Z', { time: '11:59pm', date: '31 December 2019' }],
     ['2020-01-01T00:01:00.000Z', { time: '12:01am', date: '1 January 2020' }],
     ['2020-01-01T15:00:00.000Z', { time: '3:00pm', date: '1 January 2020' }]
-  ])('creates a date/time object with correct format, when permission date is %s and current date and time is %s', (endDate, expectedResult) => {
-    const realMoment = jest.requireActual('moment-timezone')
-    moment.utc.mockReturnValueOnce(realMoment(endDate))
-    const endTime = endDateTime(getSampleRequest(), { endDate })
-    return expect(endTime).toEqual(expectedResult)
-  })
+  ])(
+    'creates a date/time object with correct format, when permission date is %s and current date and time is %s',
+    (endDate, expectedResult) => {
+      const realMoment = jest.requireActual('moment-timezone')
+      moment.utc.mockReturnValueOnce(realMoment(endDate))
+      const endTime = endDateTime(getSampleRequest(), { endDate })
+      return expect(endTime).toEqual(expectedResult)
+    }
+  )
 })
 
 describe('displayEndTime', () => {
