@@ -1,5 +1,5 @@
 import { ADDRESS_SELECT } from '../../../../uri.js'
-import { licenceDetailsService } from '../../../../services/licence-details/licence-details-service.js'
+import { updateExistingPermissions } from '../../../../processors/permissions-helper.js'
 
 /**
  * In this case the result of the address search is placed into the page data of the select address page
@@ -29,9 +29,6 @@ export default async request => {
 
   await request.cache().helpers.transaction.setCurrentPermission({ licensee })
   if (licenceLength === '12M') {
-    const { firstName, lastName, birthDate } = licensee
-    const existingPermissions = await licenceDetailsService({ firstName, lastName, birthDate, premises, postcode })
-    console.log('existingPermissions', JSON.stringify(existingPermissions))
-    await request.cache().helpers.existingPermissions.set({ permissions: existingPermissions })
+    await updateExistingPermissions(request, licensee)
   }
 }

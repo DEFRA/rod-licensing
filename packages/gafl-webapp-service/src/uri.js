@@ -18,6 +18,7 @@ export const ADDRESS_LOOKUP = { uri: '/buy/find-address', page: 'address-lookup'
 export const ADDRESS_SELECT = { uri: '/buy/select-address', page: 'address-select' }
 export const ADDRESS_ENTRY = { uri: '/buy/address', page: 'address-entry' }
 export const CONTACT = { uri: '/buy/contact', page: 'contact' }
+export const HAS_LICENCE = { uri: '/buy/has-licence', page: 'has-licence' }
 export const NEWSLETTER = { uri: '/buy/newsletter', page: 'newsletter' }
 
 export const LICENCE_FULFILMENT = { uri: '/buy/fulfilment', page: 'licence-fulfilment' }
@@ -37,6 +38,9 @@ export const LICENCE_DETAILS = { uri: '/buy/licence-details', page: 'licence-det
 export const OIDC_SIGNIN = { uri: '/oidc/signin' }
 export const OIDC_ROLE_REQUIRED = { uri: '/oidc/role-required', page: 'role-required' }
 export const OIDC_ACCOUNT_DISABLED = { uri: '/oidc/account-disabled', page: 'account-disabled' }
+
+export const EXISTING_LICENCE_BASE = { uri: '/buy/existing-licence-details' }
+export const EXISTING_LICENCE_DETAILS = { uri: '/buy/existing-licence-details/{referenceNumber?}', page: 'existing-licence-details' }
 
 /**
  * Renewals pages

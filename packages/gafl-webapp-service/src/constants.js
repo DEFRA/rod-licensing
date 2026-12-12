@@ -55,6 +55,7 @@ export const CommonResults = {
 
 export const ShowDigitalLicencePages = {
   YES: 'show-digital-licence-yes',
+  INTERRUPT: 'show-digital-licence-interrupt',
   NO: 'show-digital-licence-no'
 }
 
