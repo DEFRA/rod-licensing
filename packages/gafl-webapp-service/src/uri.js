@@ -39,6 +39,9 @@ export const OIDC_SIGNIN = { uri: '/oidc/signin' }
 export const OIDC_ROLE_REQUIRED = { uri: '/oidc/role-required', page: 'role-required' }
 export const OIDC_ACCOUNT_DISABLED = { uri: '/oidc/account-disabled', page: 'account-disabled' }
 
+export const EXISTING_LICENCE_BASE = { uri: '/buy/existing-licence-details' }
+export const EXISTING_LICENCE_DETAILS = { uri: '/buy/existing-licence-details/{referenceNumber?}', page: 'existing-licence-details' }
+
 /**
  * Renewals pages
  * @type {{uri: string}}
