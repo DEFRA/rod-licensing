@@ -4,7 +4,6 @@ import { nextPage } from '../../../routes/next-page.js'
 import GetDataRedirect from '../../../handlers/get-data-redirect.js'
 import { endDateTime } from '../../../processors/date-and-time-display.js'
 import { licenceTypeDisplay } from '../../../processors/licence-type-display.js'
-import { getAgeConcession } from '../../../processors/concession-helper.js'
 
 const TWELVE_MONTHS = 12
 
@@ -51,7 +50,7 @@ export const getData = async request => {
      * no existing permissions
      * licence being applied for is not 12M or junior/senior
    */
-  if (!licences.length || permission.licenceLength !== '12M' || getAgeConcession(permission)) {
+  if (!licences.length || permission.licenceLength !== '12M') {
     throw new GetDataRedirect(LICENCE_FULFILMENT.uri)
   }
   return {

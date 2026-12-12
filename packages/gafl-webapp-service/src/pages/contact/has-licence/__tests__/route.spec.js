@@ -113,15 +113,23 @@ describe('The existing licence page', () => {
   })
 
   describe('getData', () => {
+    it.each([['licence applied for is not 12M', createCurrentPermission({ licenceLength: '8D' })]])(
+      'redirects to the licence fulfilment page when %s',
+      async (title, currentPermission) => {
+        const existingPermissions = { permissions: [createLicence()] }
+        const getDataRedirectError = new GetDataRedirect(CONTACT.uri)
+        const func = getData(getSampleRequest(existingPermissions, currentPermission))
+        await expect(func).rejects.toThrow(getDataRedirectError)
+      }
+    )
+
     it.each([
       ['senior concession is present', createCurrentPermission({ concessions: [{ type: CONCESSION.SENIOR }] })],
-      ['junior concession is present', createCurrentPermission({ concessions: [{ type: CONCESSION.JUNIOR }] })],
-      ['licence applied for is not 12M', createCurrentPermission({ licenceLength: '8D' })]
-    ])('redirects to the licence fulfilment page when %s', async (title, currentPermission) => {
-      const existingPermissions = { permissions: [] }
-      const getDataRedirectError = new GetDataRedirect(CONTACT.uri)
-      const func = async () => await getData(getSampleRequest(existingPermissions, currentPermission))
-      await expect(func).rejects.toThrow(getDataRedirectError)
+      ['junior concession is present', createCurrentPermission({ concessions: [{ type: CONCESSION.JUNIOR }] })]
+    ])('does not redirect to the licence fulfilment page when %s', async (title, currentPermission) => {
+      const existingPermissions = { permissions: [createLicence()] }
+      const func = getData(getSampleRequest(existingPermissions, currentPermission))
+      await expect(func).resolves.toEqual(expect.objectContaining({ rows: expect.any(Array) }))
     })
 
     it.each([
@@ -146,7 +154,7 @@ describe('The existing licence page', () => {
     })
 
     it('correctly orders licences by type (salmon first) and number of rods', async () => {
-      const mssgs = getMessages()
+      const i18n = getMessages()
       const { midnight, midday } = endDates(new Date())
       const existingPermissions = {
         permissions: [
@@ -162,39 +170,39 @@ describe('The existing licence page', () => {
       const result = await getData(getSampleRequest(existingPermissions, currentPermission))
       expect(result.rows).toMatchObject([
         [
-          expect.objectContaining({ html: mssgs.licence_type_radio_salmon_payment_summary }),
-          expect.objectContaining({ html: mssgs.licence_type_12m }),
+          expect.objectContaining({ html: i18n.licence_type_radio_salmon_payment_summary }),
+          expect.objectContaining({ html: i18n.licence_type_12m }),
           expect.objectContaining({ html: expect.any(String) }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
-          expect.objectContaining({ html: mssgs.licence_type_radio_salmon_payment_summary }),
-          expect.objectContaining({ html: mssgs.licence_type_12m }),
+          expect.objectContaining({ html: i18n.licence_type_radio_salmon_payment_summary }),
+          expect.objectContaining({ html: i18n.licence_type_12m }),
           expect.objectContaining({ html: expect.any(String) }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
-          expect.objectContaining({ html: mssgs.licence_type_radio_trout_three_rod_payment_summary }),
-          expect.objectContaining({ html: mssgs.licence_type_12m }),
+          expect.objectContaining({ html: i18n.licence_type_radio_trout_three_rod_payment_summary }),
+          expect.objectContaining({ html: i18n.licence_type_12m }),
           expect.objectContaining({ html: expect.any(String) }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
-          expect.objectContaining({ html: mssgs.licence_type_radio_trout_three_rod_payment_summary }),
-          expect.objectContaining({ html: mssgs.licence_type_12m }),
+          expect.objectContaining({ html: i18n.licence_type_radio_trout_three_rod_payment_summary }),
+          expect.objectContaining({ html: i18n.licence_type_12m }),
           expect.objectContaining({ html: expect.any(String) }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
-          expect.objectContaining({ html: mssgs.licence_type_radio_trout_two_rod_payment_summary }),
-          expect.objectContaining({ html: mssgs.licence_type_12m }),
+          expect.objectContaining({ html: i18n.licence_type_radio_trout_two_rod_payment_summary }),
+          expect.objectContaining({ html: i18n.licence_type_12m }),
           expect.objectContaining({ html: expect.any(String) }),
           expect.objectContaining({ html: expect.any(String) })
         ]
       ])
     })
     it('returns an empty licence type for licence with an unrecognised permit subtype', async () => {
-      const mssgs = getMessages()
+      const i18n = getMessages()
       const existingPermissions = {
         permissions: [createLicence({ subtype: 'W', numberOfRods: '' })]
       }
@@ -204,7 +212,7 @@ describe('The existing licence page', () => {
         rows: expect.objectContaining([
           [
             expect.objectContaining({ html: '' }),
-            expect.objectContaining({ html: mssgs.licence_type_12m }),
+            expect.objectContaining({ html: i18n.licence_type_12m }),
             expect.objectContaining({ html: expect.any(String) }),
             expect.objectContaining({ html: expect.any(String) })
           ]
