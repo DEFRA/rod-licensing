@@ -1,6 +1,6 @@
 import { StormPadlockCache } from '../storm-padlock-cache.js'
 import { createCache } from 'cache-manager'
-import crypto from 'crypto'
+import crypto from 'node:crypto'
 import Keyv from 'keyv'
 import KeyvRedis from '@keyv/redis'
 import { REDIS_PORT_DEFAULT } from '../../../constants.js'
@@ -19,7 +19,7 @@ jest.mock('@keyv/redis', () => {
 jest.mock('../../../constants', () => ({
   REDIS_PORT_DEFAULT: '9999'
 }))
-jest.mock('crypto', () => ({
+jest.mock('node:crypto', () => ({
   createCipheriv: jest.fn().mockImplementation(() => {
     return {
       final: jest.fn(),

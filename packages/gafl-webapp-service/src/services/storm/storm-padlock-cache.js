@@ -1,7 +1,7 @@
 import { createCache } from 'cache-manager'
 import Keyv from 'keyv'
 import KeyvRedis from '@keyv/redis'
-import crypto from 'crypto'
+import crypto from 'node:crypto'
 import { REDIS_PORT_DEFAULT } from '../../constants.js'
 
 export class StormPadlockCache {
