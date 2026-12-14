@@ -1,4 +1,13 @@
 
+## v1.79.0-rc.2 (2026-12-14)
+
+#### :rocket: Enhancement
+* `gafl-webapp-service`
+  * [#2513](https://github.com/DEFRA/rod-licensing/pull/2513) Create Storm Padlock service for authentication ([@irisfaraway](https://github.com/irisfaraway))
+
+#### Committers: 1
+- Iris Faraway ([@irisfaraway](https://github.com/irisfaraway))
+
 ## v1.79.0-rc.1 (2026-12-14)
 
 #### :rocket: Enhancement
