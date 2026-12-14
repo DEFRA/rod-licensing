@@ -1,4 +1,13 @@
 
+## v1.79.0-rc.0 (2026-12-14)
+
+#### :rocket: Enhancement
+* `business-rules-lib`, `gafl-webapp-service`, `sales-api-service`
+  * [#2524](https://github.com/DEFRA/rod-licensing/pull/2524) New, empty page for fall-back licence page ([@Lawrence-Sithole-Def](https://github.com/Lawrence-Sithole-Def))
+
+#### Committers: 1
+- [@Lawrence-Sithole-Def](https://github.com/Lawrence-Sithole-Def)
+
 
 ## v1.77.1 (2026-11-12)
 
