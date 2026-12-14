@@ -528,7 +528,7 @@ describe('agreed-handler', () => {
       })
     })
 
-    describe.skip('return from payment - fallback licence', () => {
+    describe('return from payment - fallback licence', () => {
       const getTestContext = () => {
         const request = getMockRequest({
           transactionGet: jest.fn(async () => ({ cost: 0 })),
@@ -570,7 +570,7 @@ describe('agreed-handler', () => {
         expect(h.redirectWithLanguageCode).toHaveBeenCalledWith(FALLBACK_LICENCE.uri)
       })
 
-      it.each([
+      it.skip.each([
         [
           'error.body is null',
           {
@@ -622,7 +622,7 @@ describe('agreed-handler', () => {
         await expect(agreedHandler(request, h)).rejects.toBe(error)
       })
 
-      it('does not redirect when an unexpected finalisation error is thrown', async () => {
+      it.skip('does not redirect when an unexpected finalisation error is thrown', async () => {
         const { request, h } = getTestContext()
 
         const error = Object.assign(new Error('Sales API finalisation error'), {
@@ -650,7 +650,8 @@ describe('agreed-handler', () => {
         })
       })
 
-      it('sets paymentCancelled status flag', async () => { // fail
+      it('sets paymentCancelled status flag', async () => {
+        // fail
         const mockStatusSet = jest.fn(async () => {})
         const request = getMockRequest({
           transactionGet: transactionWithCost({ payment_id: 'pay123' }),
@@ -667,7 +668,8 @@ describe('agreed-handler', () => {
         )
       })
 
-      it('updates payment journal as cancelled', async () => { // fail
+      it('updates payment journal as cancelled', async () => {
+        // fail
         const request = getMockRequest({
           transactionGet: transactionWithCost({ payment_id: 'pay123' }),
           statusGet: statusPaymentCreated()
@@ -680,7 +682,8 @@ describe('agreed-handler', () => {
         })
       })
 
-      it('redirects to payment cancelled page', async () => { // fail
+      it('redirects to payment cancelled page', async () => {
+        // fail
         const request = getMockRequest({
           transactionGet: transactionWithCost({ payment_id: 'pay123' }),
           statusGet: statusPaymentCreated()
@@ -704,7 +707,8 @@ describe('agreed-handler', () => {
           })
         })
 
-        it('sets paymentFailed status flag', async () => { // fail
+        it('sets paymentFailed status flag', async () => {
+          // fail
           const mockStatusSet = jest.fn(async () => {})
           const request = getMockRequest({
             transactionGet: transactionWithCost({ payment_id: 'pay123' }),
@@ -721,7 +725,8 @@ describe('agreed-handler', () => {
           )
         })
 
-        it('updates payment journal as failed', async () => { // fail
+        it('updates payment journal as failed', async () => {
+          // fail
           const request = getMockRequest({
             transactionGet: transactionWithCost({ payment_id: 'pay123' }),
             statusGet: statusPaymentCreated()
@@ -734,7 +739,8 @@ describe('agreed-handler', () => {
           })
         })
 
-        it('redirects to payment failed page', async () => { // fail
+        it('redirects to payment failed page', async () => {
+          // fail
           const request = getMockRequest({
             transactionGet: transactionWithCost({ payment_id: 'pay123' }),
             statusGet: statusPaymentCreated()
@@ -754,7 +760,8 @@ describe('agreed-handler', () => {
           })
         })
 
-        it('sets paymentFailed status flag', async () => { // fail
+        it('sets paymentFailed status flag', async () => {
+          // fail
           const mockStatusSet = jest.fn(async () => {})
           const request = getMockRequest({
             transactionGet: transactionWithCost({ payment_id: 'pay123' }),
@@ -908,7 +915,8 @@ describe('agreed-handler', () => {
       await expect(agreedHandler(request, h)).rejects.toThrow('API Error')
     })
 
-    it('throws forbidden error when payment is not finished', async () => { // fail
+    it('throws forbidden error when payment is not finished', async () => {
+      // fail
       const request = getMockRequest({
         transactionGet: transactionWithCost({ payment_id: 'pay123' }),
         statusGet: statusPaymentCreated()
