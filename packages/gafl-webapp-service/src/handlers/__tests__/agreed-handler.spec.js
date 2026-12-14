@@ -543,17 +543,7 @@ describe('agreed-handler', () => {
         return { request, h }
       }
 
-      beforeEach(() => {
-        getPaymentStatus.mockResolvedValueOnce({
-          state: { status: 'success', finished: true }
-        })
-
-        prepareApiFinalisationPayload.mockResolvedValueOnce({})
-      })
-
-      it('is not really a test', async () => {})
-
-      it.skip('redirects to the fallback licence page for a recoverable finalisation error', async () => {
+      it('redirects to the fallback licence page for a recoverable finalisation error', async () => {
         const { request, h } = getTestContext()
 
         salesApi.finaliseTransaction.mockRejectedValueOnce(
@@ -572,7 +562,7 @@ describe('agreed-handler', () => {
         expect(h.redirectWithLanguageCode).toHaveBeenCalledWith(FALLBACK_LICENCE.uri)
       })
 
-      it.skip.each([
+      it.each([
         [
           'error.body is null',
           {
@@ -624,7 +614,7 @@ describe('agreed-handler', () => {
         await expect(agreedHandler(request, h)).rejects.toBe(error)
       })
 
-      it.skip('does not redirect when an unexpected finalisation error is thrown', async () => {
+      it('does not redirect when an unexpected finalisation error is thrown', async () => {
         const { request, h } = getTestContext()
 
         const error = Object.assign(new Error('Sales API finalisation error'), {
