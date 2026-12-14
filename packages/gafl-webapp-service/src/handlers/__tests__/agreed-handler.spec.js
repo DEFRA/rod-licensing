@@ -27,6 +27,9 @@ jest.mock('@defra-fish/business-rules-lib', () => ({
     Failed: 'failed payment',
     Expired: 'expired payment',
     Completed: 'completed payment'
+  },
+  TRANSACTION_FINALISATION_ERROR_CODES: {
+    FALLBACK_LICENCE: 'fallback licence'
   }
 }))
 jest.mock('@defra-fish/connectors-lib', () => ({
@@ -528,20 +531,12 @@ describe('agreed-handler', () => {
     describe('return from payment - fallback licence', () => {
       const getTestContext = () => {
         const request = getMockRequest({
-          cache: () => ({
-            helpers: {
-              transaction: {
-                get: jest.fn(async () => ({ cost: 0 }))
-              },
-              status: {
-                get: jest.fn(async () => ({
-                  [COMPLETION_STATUS.agreed]: true,
-                  [COMPLETION_STATUS.posted]: true,
-                  [COMPLETION_STATUS.finalised]: false
-                }))
-              }
-            }
-          })
+          transactionGet: transactionWithoutCost(),
+          statusGet: jest.fn(async () => ({
+            [COMPLETION_STATUS.agreed]: true,
+            [COMPLETION_STATUS.posted]: true,
+            [COMPLETION_STATUS.finalised]: false
+          }))
         })
 
         const h = getMockResponseToolkit()
@@ -552,7 +547,6 @@ describe('agreed-handler', () => {
         getPaymentStatus.mockResolvedValue({
           state: { status: 'success', finished: true }
         })
-
         prepareApiFinalisationPayload.mockResolvedValue({})
       })
 
