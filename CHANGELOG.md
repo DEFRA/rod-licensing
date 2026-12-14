@@ -1,4 +1,18 @@
 
+## v1.79.0-rc.3 (2026-12-14)
+
+#### :rocket: Enhancement
+* `gafl-webapp-service`
+  * [#2528](https://github.com/DEFRA/rod-licensing/pull/2528) Initiate moto_api payment with GOV.UK Pay for Padlock ([@irisfaraway](https://github.com/irisfaraway))
+
+#### :bug: Bug Fix
+* `gafl-webapp-service`
+  * [#2545](https://github.com/DEFRA/rod-licensing/pull/2545) Fix fallback page tests in agreed handler ([@jaucourt](https://github.com/jaucourt))
+
+#### Committers: 2
+- Iris Faraway ([@irisfaraway](https://github.com/irisfaraway))
+- Phil Benson ([@jaucourt](https://github.com/jaucourt))
+
 ## v1.79.0-rc.2 (2026-12-14)
 
 #### :rocket: Enhancement
