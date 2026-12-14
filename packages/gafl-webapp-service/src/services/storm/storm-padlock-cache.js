@@ -32,21 +32,23 @@ export class StormPadlockCache {
     const key = this.#getEncryptionKey()
 
     const iv = crypto.randomBytes(16)
-    const cipher = crypto.createCipheriv('aes-256-cbc', key, iv)
+    const cipher = crypto.createCipheriv('aes-256-gcm', key, iv)
 
     const cipherData = cipher.update(token, 'utf8', 'hex')
     const encryptedToken = cipherData + cipher.final('hex')
 
     return {
       iv: iv.toString('hex'),
-      encryptedToken
+      encryptedToken,
+      authTag: cipher.getAuthTag()
     }
   }
 
   async #decryptToken (cachedData) {
-    const { encryptedToken, iv } = cachedData
+    const { encryptedToken, iv, authTag } = cachedData
     const key = this.#getEncryptionKey()
-    const decipher = crypto.createDecipheriv('aes-256-cbc', key, Buffer.from(iv, 'hex'))
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'hex'))
+    decipher.setAuthTag(authTag)
 
     const decipherData = decipher.update(encryptedToken, 'hex', 'utf8')
     const decryptedToken = decipherData + decipher.final('utf8')

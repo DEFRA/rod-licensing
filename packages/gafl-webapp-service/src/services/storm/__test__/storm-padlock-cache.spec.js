@@ -22,6 +22,7 @@ jest.mock('../../../constants', () => ({
 jest.mock('node:crypto', () => ({
   createCipheriv: jest.fn().mockImplementation(() => {
     return {
+      getAuthTag: jest.fn(),
       final: jest.fn(),
       update: jest.fn()
     }
@@ -29,6 +30,7 @@ jest.mock('node:crypto', () => ({
   createDecipheriv: jest.fn().mockImplementation(() => {
     return {
       final: jest.fn(),
+      setAuthTag: jest.fn(),
       update: jest.fn()
     }
   }),
@@ -114,6 +116,7 @@ describe('storm-padlock-cache', () => {
             get: jest.fn(async () => ({
               iv: 'a string',
               encryptedToken: 'another longer string',
+              authTag: 'another string entirely',
               ...overrides
             }))
           }
@@ -137,7 +140,26 @@ describe('storm-padlock-cache', () => {
 
         await cache.getCachedToken()
 
-        expect(createDecipherivSpy).toHaveBeenCalledWith('aes-256-cbc', expect.any(Buffer), expect.any(Buffer))
+        expect(createDecipherivSpy).toHaveBeenCalledWith('aes-256-gcm', expect.any(Buffer), expect.any(Buffer))
+      })
+
+      it('uses the stored auth tag to decrypt', async () => {
+        const decipherSetAuthTagSpy = jest.fn()
+        crypto.createDecipheriv.mockImplementationOnce(() => {
+          return {
+            final: jest.fn(),
+            setAuthTag: decipherSetAuthTagSpy,
+            update: jest.fn()
+          }
+        })
+
+        const expectedAuthTag = Symbol('expectedAuthTag')
+        mockCacheGet({ authTag: expectedAuthTag })
+        const cache = new StormPadlockCache()
+
+        await cache.getCachedToken()
+
+        expect(decipherSetAuthTagSpy).toHaveBeenCalledWith(expectedAuthTag)
       })
 
       it('uses the stored iv to decrypt', async () => {
@@ -156,6 +178,7 @@ describe('storm-padlock-cache', () => {
         crypto.createDecipheriv.mockImplementationOnce(() => {
           return {
             final: jest.fn(),
+            setAuthTag: jest.fn(),
             update: decipherUpdateSpy
           }
         })
@@ -174,6 +197,7 @@ describe('storm-padlock-cache', () => {
         crypto.createDecipheriv.mockImplementationOnce(() => {
           return {
             final: decipherFinalSpy,
+            setAuthTag: jest.fn(),
             update: jest.fn()
           }
         })
@@ -190,6 +214,7 @@ describe('storm-padlock-cache', () => {
         crypto.createDecipheriv.mockImplementationOnce(() => {
           return {
             final: jest.fn(() => '!'),
+            setAuthTag: jest.fn(),
             update: jest.fn(() => 'what a lovely token')
           }
         })
@@ -243,13 +268,14 @@ describe('storm-padlock-cache', () => {
 
       await cache.setCachedToken('foo', 100)
 
-      expect(createCipherivSpy).toHaveBeenCalledWith('aes-256-cbc', expect.any(Buffer), expectedIv)
+      expect(createCipherivSpy).toHaveBeenCalledWith('aes-256-gcm', expect.any(Buffer), expectedIv)
     })
 
     it('encrypts the encrypted token', async () => {
       const cipherUpdateSpy = jest.fn()
       crypto.createCipheriv.mockImplementationOnce(() => {
         return {
+          getAuthTag: jest.fn(),
           final: jest.fn(),
           update: cipherUpdateSpy
         }
@@ -267,6 +293,7 @@ describe('storm-padlock-cache', () => {
       const cipherFinalSpy = jest.fn()
       crypto.createCipheriv.mockImplementationOnce(() => {
         return {
+          getAuthTag: jest.fn(),
           final: cipherFinalSpy,
           update: jest.fn()
         }
@@ -279,17 +306,37 @@ describe('storm-padlock-cache', () => {
       expect(cipherFinalSpy).toHaveBeenCalledWith('hex')
     })
 
+    it('gets the auth tag', async () => {
+      const cipherGetAuthTagSpy = jest.fn()
+      crypto.createCipheriv.mockImplementationOnce(() => {
+        return {
+          getAuthTag: cipherGetAuthTagSpy,
+          final: jest.fn(),
+          update: jest.fn()
+        }
+      })
+
+      const cache = new StormPadlockCache()
+
+      await cache.setCachedToken('foo', 100)
+
+      expect(cipherGetAuthTagSpy).toHaveBeenCalled()
+    })
+
     it('caches the encrypted token', async () => {
       const expectedEncryptedToken = 'what a lovely encrypted token!'
       const expectedIv = 'what a lovely iv'
+      const expectedAuthTag = 'what a lovely auth tag'
       const expectedEncryptedData = {
         encryptedToken: expectedEncryptedToken,
-        iv: expectedIv
+        iv: expectedIv,
+        authTag: expectedAuthTag
       }
 
       crypto.randomBytes.mockReturnValueOnce(expectedIv)
       crypto.createCipheriv.mockImplementationOnce(() => {
         return {
+          getAuthTag: jest.fn(() => 'what a lovely auth tag'),
           final: jest.fn(() => '!'),
           update: jest.fn(() => 'what a lovely encrypted token')
         }
