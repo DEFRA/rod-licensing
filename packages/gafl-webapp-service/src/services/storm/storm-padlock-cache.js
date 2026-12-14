@@ -70,7 +70,8 @@ export class StormPadlockCache {
     // We shave 30 seconds off the provided cache timeout, to allow for any delays in the API.
     // This should reduce the risk of us trying to call the API with an expired token.
     // The timeout value should never be below zero.
-    const timeoutWithWiggleRoom = Math.max(timeout - 30, 0)
+    const TIMEOUT_WIGGLE_ROOM_IN_SECONDS = 30
+    const timeoutWithWiggleRoom = Math.max(timeout - TIMEOUT_WIGGLE_ROOM_IN_SECONDS, 0)
     const timeoutInMilliseconds = timeoutWithWiggleRoom * 1000
 
     await this.#cache.set('storm_token', encryptedData, timeoutInMilliseconds)
