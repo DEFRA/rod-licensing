@@ -531,7 +531,7 @@ describe('agreed-handler', () => {
     describe('return from payment - fallback licence', () => {
       const getTestContext = () => {
         const request = getMockRequest({
-          transactionGet: jest.fn(async () => ({ cost: 0 })),
+          transactionGet: transactionWithoutCost(),
           statusGet: jest.fn(async () => ({
             [COMPLETION_STATUS.agreed]: true,
             [COMPLETION_STATUS.posted]: true,
