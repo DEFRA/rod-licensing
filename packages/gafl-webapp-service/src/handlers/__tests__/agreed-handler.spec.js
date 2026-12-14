@@ -643,7 +643,6 @@ describe('agreed-handler', () => {
       })
 
       it('sets paymentCancelled status flag', async () => {
-        // fail
         const mockStatusSet = jest.fn(async () => {})
         const request = getMockRequest({
           transactionGet: transactionWithCost({ payment_id: 'pay123' }),
@@ -661,7 +660,6 @@ describe('agreed-handler', () => {
       })
 
       it('updates payment journal as cancelled', async () => {
-        // fail
         const request = getMockRequest({
           transactionGet: transactionWithCost({ payment_id: 'pay123' }),
           statusGet: statusPaymentCreated()
@@ -675,7 +673,6 @@ describe('agreed-handler', () => {
       })
 
       it('redirects to payment cancelled page', async () => {
-        // fail
         const request = getMockRequest({
           transactionGet: transactionWithCost({ payment_id: 'pay123' }),
           statusGet: statusPaymentCreated()
@@ -700,7 +697,6 @@ describe('agreed-handler', () => {
         })
 
         it('sets paymentFailed status flag', async () => {
-          // fail
           const mockStatusSet = jest.fn(async () => {})
           const request = getMockRequest({
             transactionGet: transactionWithCost({ payment_id: 'pay123' }),
@@ -718,7 +714,6 @@ describe('agreed-handler', () => {
         })
 
         it('updates payment journal as failed', async () => {
-          // fail
           const request = getMockRequest({
             transactionGet: transactionWithCost({ payment_id: 'pay123' }),
             statusGet: statusPaymentCreated()
@@ -732,7 +727,6 @@ describe('agreed-handler', () => {
         })
 
         it('redirects to payment failed page', async () => {
-          // fail
           const request = getMockRequest({
             transactionGet: transactionWithCost({ payment_id: 'pay123' }),
             statusGet: statusPaymentCreated()
@@ -753,7 +747,6 @@ describe('agreed-handler', () => {
         })
 
         it('sets paymentFailed status flag', async () => {
-          // fail
           const mockStatusSet = jest.fn(async () => {})
           const request = getMockRequest({
             transactionGet: transactionWithCost({ payment_id: 'pay123' }),
@@ -908,7 +901,6 @@ describe('agreed-handler', () => {
     })
 
     it('throws forbidden error when payment is not finished', async () => {
-      // fail
       const request = getMockRequest({
         transactionGet: transactionWithCost({ payment_id: 'pay123' }),
         statusGet: statusPaymentCreated()
