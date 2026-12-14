@@ -60,7 +60,8 @@ export class StormPadlockCache {
     const cachedData = await this.#cache.get('storm_token')
 
     if (cachedData) {
-      return await this.#decryptToken(cachedData)
+      const token = await this.#decryptToken(cachedData)
+      return token
     } else {
       return null
     }
