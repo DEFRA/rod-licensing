@@ -45,11 +45,7 @@ export const getData = async request => {
       })
     : []
 
-  /*
-    redirect to fulfilment if:
-     * no existing permissions
-     * licence being applied for is not 12M or junior/senior
-   */
+  //  redirect if conditions to display page not met
   if (!licences.length || permission.licenceLength !== '12M') {
     throw new GetDataRedirect(LICENCE_FULFILMENT.uri)
   }

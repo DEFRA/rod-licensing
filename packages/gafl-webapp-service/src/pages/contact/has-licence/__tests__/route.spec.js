@@ -113,15 +113,15 @@ describe('The existing licence page', () => {
   })
 
   describe('getData', () => {
-    it.each([['licence applied for is not 12M', createCurrentPermission({ licenceLength: '8D' })]])(
-      'redirects to the licence fulfilment page when %s',
-      async (title, currentPermission) => {
-        const existingPermissions = { permissions: [createLicence()] }
-        const getDataRedirectError = new GetDataRedirect(CONTACT.uri)
-        const func = getData(getSampleRequest(existingPermissions, currentPermission))
-        await expect(func).rejects.toThrow(getDataRedirectError)
-      }
-    )
+    it.each([
+      ['8D licence', createCurrentPermission({ licenceLength: '8D' })],
+      ['1D licence', createCurrentPermission({ licenceLength: '1D' })]
+    ])('redirects to the licence fulfilment page for licences less than 12 months: %s', async (title, currentPermission) => {
+      const existingPermissions = { permissions: [createLicence()] }
+      const getDataRedirectError = new GetDataRedirect(CONTACT.uri)
+      const func = getData(getSampleRequest(existingPermissions, currentPermission))
+      await expect(func).rejects.toThrow(getDataRedirectError)
+    })
 
     it.each([
       ['senior concession is present', createCurrentPermission({ concessions: [{ type: CONCESSION.SENIOR }] })],
