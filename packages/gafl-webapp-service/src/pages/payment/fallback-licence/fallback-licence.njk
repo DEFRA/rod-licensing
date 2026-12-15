@@ -1,10 +1,176 @@
 {% extends "layout.njk" %}
 
-{% block pageTitle %}{{ mssgs.gov_uk }}{% endblock %}
+{% from "panel/macro.njk" import govukPanel %}
+
+{% set title = mssgs.fallback_page_payment_complete %}
+{% set titleHtml = title %}
+{% block pageTitle %}{{ title }}{{ mssgs.header_service_name_title }}{{ mssgs.gov_uk }}{% endblock %}
 
 {% block content %}
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
+
+        {{ govukPanel({
+            titleHtml: titleHtml,
+            html: '<strong>' + data.paymentAmount + '</strong><br><br>' +
+            mssgs.fallback_page_name + ': ' + data.customerName
+        }) }}
+
+        {# TODO IWTF-5332: Add licence start and expiry dates to confirmation panel #}
+
+        <h2 class="govuk-heading-m">
+             {{ mssgs.fallback_page_licence_details }}
+        </h2>
+
+        {% if data.postalLicence %}
+            <p class="govuk-body">
+                {{ mssgs.fallback_page_payment_complete_postal_paragraph }}
+            </p>
+        {% else %}
+            <p class="govuk-body">
+                {{ mssgs.fallback_page_payment_complete_digital_paragraph }}
+            </p>
+        {% endif %}
+
+        <p class="govuk-body">
+            {{ mssgs.fallback_page_body_1 }}
+        </p>
+
+        <p class="govuk-body">
+            {{ mssgs.fallback_page_body_2 }}
+        </p>
+
+        <ul class="govuk-list govuk-list--bullet">
+            <li>{{ mssgs.fallback_page_body_2_bulletpoint_1 }}</li>
+            <li>{{ mssgs.fallback_page_body_2_bulletpoint_2 }}</li>
+        </ul>
+
+        {% if data.postalLicence %}
+            <p class="govuk-body">
+                {{ mssgs.fallback_page_postal_body_3 }}
+            </p>
+        {% endif %}
+
+
+        {% if data.recurringPayment %}
+            <h2 class="govuk-heading-m">
+                {{ mssgs.fallback_page_rcp_only_h2 }}
+            </h2>
+
+            <p class="govuk-body">
+                {{ mssgs.fallback_page_rcp_only_body_1 }}
+            </p>
+        {% endif %}
+
+        <h2 class="govuk-heading-m">
+            {{ mssgs.fallback_page_when_fishing_title }}
+        </h2>
+
+        {% if data.postalLicence %}
+            <p class="govuk-body">
+                {{ mssgs.fallback_page_when_fishing_postal_paragraph_1 }}
+            </p>
+
+            <p class="govuk-body">
+                {{ mssgs.fallback_page_when_fishing_postal_paragraph_2 }}
+            </p>
+        {% else %}
+            <p class="govuk-body">
+                {{ mssgs.fallback_page_when_fishing_digital_paragraph_1 }}
+            </p>
+
+            <p class="govuk-body">
+                {{ mssgs.fallback_page_when_fishing_digital_paragraph_2 }}
+            </p>
+        {% endif %}
+
+        <p class="govuk-body">
+            {{ mssgs.fallback_page_when_fishing_body_1 }}
+            <a class="govuk-link"
+                href="https://www.gov.uk/guidance/national-rod-fishing-byelaws-for-england-freshwater-fishing-with-a-rod-and-line"
+                target="_blank"
+                rel="noreferrer noopener">
+                {{ mssgs.fallback_page_when_fishing_link_1 }}
+            </a>{{ mssgs.fallback_page_full_stop }}
+        </p>
+
+        <h2 class="govuk-heading-m">
+            {{ mssgs.fallback_page_licence_not_received_title }}
+        </h2>
+
+        {% if data.postalLicence %}
+            <p class="govuk-body">
+                {{ mssgs.fallback_page_licence_not_received_postal }}
+            </p>
+        {% else %}
+            <p class="govuk-body">
+                {{ mssgs.fallback_page_licence_not_received_digital }}
+            </p>
+        {% endif %}
+
+        <h3 class="govuk-heading-s">
+            {{ mssgs.fallback_page_licence_not_received_contact_ea }}
+        </h3>
+
+        <p class="govuk-body">
+            <a class="govuk-link"
+                href="mailto:{{ mssgs.fallback_page_licence_not_received_ea_link }}">
+                {{ mssgs.fallback_page_licence_not_received_ea_link }}
+            </a>
+        </p>
+
+        <p class="govuk-body">
+            {{ mssgs.fallback_page_licence_not_received_phone }}<br>
+            {{ mssgs.fallback_page_licence_not_received_contact_hours }}
+        </p>
+
+        <p class="govuk-body">
+            <a class="govuk-link"
+                href="https://www.gov.uk/call-charges"
+                target="_blank"
+                rel="noreferrer noopener">
+                {{ mssgs.fallback_page_licence_not_received_call_charges_link }}
+            </a>
+        </p>
+
+        <h2 class="govuk-heading-m">
+            {{ mssgs.fallback_page_licence_buy_another_licence_title }}
+        </h2>
+
+        <p class="govuk-body">
+            {{ mssgs.fallback_page_licence_buy_another_licence_paragraph_1 }}
+            <a class="govuk-link" href="{{ data.uri.new }}">
+                {{ mssgs.fallback_page_licence_buy_another_licence_link }}
+            </a>{{ mssgs.fallback_page_licence_buy_another_licence_paragraph_2 }}
+        </p>
+
+        <h2 class="govuk-heading-m">
+            {{ mssgs.fallback_page_before_you_leave_title }}
+        </h2>
+
+        <p class="govuk-body">
+            {{ mssgs.fallback_page_before_you_leave_paragraph }}
+        </p>
+
+        <ul class="govuk-list govuk-list--bullet">
+            <li>
+                <a class="govuk-link"
+                href="{{ data.uri.feedback }}"
+                target="_blank"
+                rel="noreferrer noopener">
+                {{ mssgs.fallback_page_before_you_leave_bulletpoint_1_link }}
+                </a>{{ mssgs.fallback_page_before_you_leave_bulletpoint_1 }}
+            </li>
+
+            <li>
+                <a class="govuk-link"
+                href="https://www.gov.uk/government/collections/fisheries-annual-reports"
+                target="_blank"
+                rel="noreferrer noopener">
+                {{ mssgs.fallback_page_before_you_leave_bulletpoint_2_link }}
+                </a>{{ mssgs.fallback_page_before_you_leave_bulletpoint_2 }}
+            </li>
+        </ul>
     </div>
 </div>
 {% endblock %}
