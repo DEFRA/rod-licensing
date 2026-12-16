@@ -1,4 +1,13 @@
 
+## v1.79.0-rc.5 (2026-12-16)
+
+#### :bug: Bug Fix
+* `gafl-webapp-service`
+  * [#2542](https://github.com/DEFRA/rod-licensing/pull/2542) bug/IWTF-5356-existing-licence-issues ([@mark-a-roberts](https://github.com/mark-a-roberts))
+
+#### Committers: 1
+- Mark Roberts ([@mark-a-roberts](https://github.com/mark-a-roberts))
+
 ## v1.79.0-rc.4 (2026-12-16)
 
 #### :rocket: Enhancement
