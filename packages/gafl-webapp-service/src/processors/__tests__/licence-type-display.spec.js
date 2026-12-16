@@ -67,8 +67,9 @@ describe('licenceTypeDisplay', () => {
   it.each([
     ['Salmon and sea trout', null, 'salmon and sea trout'],
     ['Trout and coarse', '2', 'trout and coarse (up to 2 rods)'],
-    ['Trout and coarse', '3', 'trout and coarse (up to 3 rods)']
-  ])('returns correct licence type', (licenceType, numberOfRods, expected) => {
+    ['Trout and coarse', '3', 'trout and coarse (up to 3 rods)'],
+    ['Trout and coarse', 2, 'trout and coarse (up to 2 rods)']
+  ])('returns correct licence string: "%s" licence with %s rods', (licenceType, numberOfRods, expected) => {
     const permission = getPermission({ licenceType, numberOfRods })
     const result = licenceTypeDisplay(permission, getCatalog())
     expect(result).toEqual(expected)
@@ -328,7 +329,7 @@ describe('Licence Summary Rows', () => {
     ['Junior', false],
     ['Senior', true],
     ['Senior', false]
-  ])('adds a last row with age concession - %s when disabled flag is %b', (ageConcessionText, disabled) => {
+  ])('adds a last row with age concession - %s when disabled flag is %d', (ageConcessionText, disabled) => {
     const extraLabels = { age_concession: 'AgE CoNcEsSiOn' }
     const catalog = getCatalog(extraLabels)
     const lsr = licenceSummaryRows(catalog, getSampleData({ ageConcessionText, ageConcession: true, disabled }))
@@ -344,7 +345,7 @@ describe('Licence Summary Rows', () => {
     )
   })
 
-  it.each([true, false])('omits final age concession row when ageConcession flag is false and  disabled flag is %b', disabled => {
+  it.each([true, false])('omits final age concession row when ageConcession flag is false and disabled flag is %d', disabled => {
     const catalog = getCatalog()
     const ageConcessionText = 'Senior'
     const lsr = licenceSummaryRows(getCatalog(), getSampleData({ ageConcessionText, ageConcession: false, disabled }))
