@@ -11,6 +11,7 @@ import {
   ADDRESS_LOOKUP,
   ADDRESS_SELECT,
   ADDRESS_ENTRY,
+  HAS_LICENCE,
   LICENCE_FULFILMENT,
   LICENCE_CONFIRMATION_METHOD,
   CHECK_CONFIRMATION_CONTACT,
@@ -55,9 +56,7 @@ const getJourneyStart = () => {
       {
         current: { page: 'start' },
         next: {
-          [CommonResults.OK]: {
-            page: JOURNEY_GOAL
-          }
+          [CommonResults.OK]: { page: JOURNEY_GOAL }
         }
       }
     ]
@@ -66,9 +65,7 @@ const getJourneyStart = () => {
     {
       current: { page: 'start' },
       next: {
-        [CommonResults.OK]: {
-          page: LICENCE_FOR
-        }
+        [CommonResults.OK]: { page: LICENCE_FOR }
       }
     }
   ]
@@ -86,15 +83,9 @@ export default [
   {
     current: JOURNEY_GOAL,
     next: {
-      [journeyGoalResults.CANCEL_RECURRING_PAYMENT]: {
-        page: CANCEL_RP_IDENTIFY
-      },
-      [journeyGoalResults.RENEW_PERMISSION]: {
-        page: IDENTIFY
-      },
-      [journeyGoalResults.PURCHASE_PERMISSION]: {
-        page: LICENCE_FOR
-      }
+      [journeyGoalResults.CANCEL_RECURRING_PAYMENT]: { page: CANCEL_RP_IDENTIFY },
+      [journeyGoalResults.RENEW_PERMISSION]: { page: IDENTIFY },
+      [journeyGoalResults.PURCHASE_PERMISSION]: { page: LICENCE_FOR }
     },
     backLink: () => null
   },
@@ -102,12 +93,8 @@ export default [
   {
     current: LICENCE_FOR,
     next: {
-      [CommonResults.OK]: {
-        page: NAME
-      },
-      [CommonResults.SUMMARY]: {
-        page: LICENCE_SUMMARY
-      }
+      [CommonResults.OK]: { page: NAME },
+      [CommonResults.SUMMARY]: { page: LICENCE_SUMMARY }
     },
     backLink: s => {
       if (s.fromSummary) {
@@ -123,12 +110,8 @@ export default [
   {
     current: NAME,
     next: {
-      [CommonResults.OK]: {
-        page: DATE_OF_BIRTH
-      },
-      [CommonResults.SUMMARY]: {
-        page: LICENCE_SUMMARY
-      }
+      [CommonResults.OK]: { page: DATE_OF_BIRTH },
+      [CommonResults.SUMMARY]: { page: LICENCE_SUMMARY }
     },
     backLink: s => (s.fromSummary ? LICENCE_SUMMARY.uri : LICENCE_FOR.uri)
   },
@@ -136,15 +119,9 @@ export default [
   {
     current: DATE_OF_BIRTH,
     next: {
-      [CommonResults.OK]: {
-        page: DISABILITY_CONCESSION
-      },
-      [ageConcessionResults.NO_LICENCE_REQUIRED]: {
-        page: NO_LICENCE_REQUIRED
-      },
-      [CommonResults.SUMMARY]: {
-        page: LICENCE_SUMMARY
-      }
+      [CommonResults.OK]: { page: DISABILITY_CONCESSION },
+      [ageConcessionResults.NO_LICENCE_REQUIRED]: { page: NO_LICENCE_REQUIRED },
+      [CommonResults.SUMMARY]: { page: LICENCE_SUMMARY }
     },
     backLink: s => (s.fromSummary ? LICENCE_SUMMARY.uri : NAME.uri)
   },
@@ -152,12 +129,8 @@ export default [
   {
     current: DISABILITY_CONCESSION,
     next: {
-      [CommonResults.OK]: {
-        page: LICENCE_TO_START
-      },
-      [CommonResults.SUMMARY]: {
-        page: LICENCE_SUMMARY
-      }
+      [CommonResults.OK]: { page: LICENCE_TO_START },
+      [CommonResults.SUMMARY]: { page: LICENCE_SUMMARY }
     },
     backLink: s => (s.fromSummary ? LICENCE_SUMMARY.uri : DATE_OF_BIRTH.uri)
   },
@@ -165,18 +138,10 @@ export default [
   {
     current: LICENCE_TO_START,
     next: {
-      [CommonResults.OK]: {
-        page: LICENCE_TYPE
-      },
-      [ageConcessionResults.NO_LICENCE_REQUIRED]: {
-        page: NO_LICENCE_REQUIRED
-      },
-      [licenceToStartResults.AND_START_TIME]: {
-        page: LICENCE_START_TIME
-      },
-      [CommonResults.SUMMARY]: {
-        page: LICENCE_SUMMARY
-      }
+      [CommonResults.OK]: { page: LICENCE_TYPE },
+      [ageConcessionResults.NO_LICENCE_REQUIRED]: { page: NO_LICENCE_REQUIRED },
+      [licenceToStartResults.AND_START_TIME]: { page: LICENCE_START_TIME },
+      [CommonResults.SUMMARY]: { page: LICENCE_SUMMARY }
     },
     backLink: s => (s.fromSummary ? LICENCE_SUMMARY.uri : DISABILITY_CONCESSION.uri)
   },
@@ -189,15 +154,9 @@ export default [
   {
     current: LICENCE_TYPE,
     next: {
-      [licenceTypeResults.ASK_LICENCE_LENGTH]: {
-        page: LICENCE_LENGTH
-      },
-      [licenceTypeResults.SKIP_LICENCE_LENGTH]: {
-        page: LICENCE_SUMMARY
-      },
-      [CommonResults.SUMMARY]: {
-        page: LICENCE_SUMMARY
-      }
+      [licenceTypeResults.ASK_LICENCE_LENGTH]: { page: LICENCE_LENGTH },
+      [licenceTypeResults.SKIP_LICENCE_LENGTH]: { page: LICENCE_SUMMARY },
+      [CommonResults.SUMMARY]: { page: LICENCE_SUMMARY }
     },
     backLink: s => (s.fromSummary ? LICENCE_SUMMARY.uri : LICENCE_TO_START.uri)
   },
@@ -205,15 +164,9 @@ export default [
   {
     current: LICENCE_LENGTH,
     next: {
-      [CommonResults.OK]: {
-        page: LICENCE_SUMMARY
-      },
-      [licenceLengthResults.REQUIRE_TIME]: {
-        page: LICENCE_START_TIME
-      },
-      [CommonResults.SUMMARY]: {
-        page: LICENCE_SUMMARY
-      }
+      [CommonResults.OK]: { page: LICENCE_SUMMARY },
+      [licenceLengthResults.REQUIRE_TIME]: { page: LICENCE_START_TIME },
+      [CommonResults.SUMMARY]: { page: LICENCE_SUMMARY }
     },
     backLink: s => (s.fromSummary ? LICENCE_SUMMARY.uri : LICENCE_TYPE.uri)
   },
@@ -221,12 +174,8 @@ export default [
   {
     current: LICENCE_START_TIME,
     next: {
-      [CommonResults.OK]: {
-        page: LICENCE_SUMMARY
-      },
-      [CommonResults.SUMMARY]: {
-        page: LICENCE_SUMMARY
-      }
+      [CommonResults.OK]: { page: LICENCE_SUMMARY },
+      [CommonResults.SUMMARY]: { page: LICENCE_SUMMARY }
     },
     backLink: s => (s.fromSummary ? LICENCE_TO_START.uri : LICENCE_LENGTH.uri)
   },
@@ -234,27 +183,17 @@ export default [
   {
     current: LICENCE_SUMMARY,
     next: {
-      [CommonResults.OK]: {
-        page: ADDRESS_LOOKUP
-      },
-      [CommonResults.SUMMARY]: {
-        page: CONTACT_SUMMARY
-      },
-      [ShowDigitalLicencePages.YES]: {
-        page: LICENCE_FULFILMENT
-      }
+      [CommonResults.OK]: { page: ADDRESS_LOOKUP },
+      [CommonResults.SUMMARY]: { page: CONTACT_SUMMARY },
+      [ShowDigitalLicencePages.YES]: { page: LICENCE_FULFILMENT }
     }
   },
 
   {
     current: ADDRESS_LOOKUP,
     next: {
-      [addressLookupResults.FOUND_SOME]: {
-        page: ADDRESS_SELECT
-      },
-      [addressLookupResults.FOUND_NONE]: {
-        page: ADDRESS_ENTRY
-      }
+      [addressLookupResults.FOUND_SOME]: { page: ADDRESS_SELECT },
+      [addressLookupResults.FOUND_NONE]: { page: ADDRESS_ENTRY }
     },
     backLink: s => (s.fromSummary === CONTACT_SUMMARY_SEEN ? CONTACT_SUMMARY.uri : LICENCE_SUMMARY.uri)
   },
@@ -262,15 +201,9 @@ export default [
   {
     current: ADDRESS_ENTRY,
     next: {
-      [ShowDigitalLicencePages.YES]: {
-        page: LICENCE_FULFILMENT
-      },
-      [ShowDigitalLicencePages.NO]: {
-        page: CONTACT
-      },
-      [CommonResults.SUMMARY]: {
-        page: CONTACT_SUMMARY
-      }
+      [ShowDigitalLicencePages.YES]: { page: HAS_LICENCE },
+      [ShowDigitalLicencePages.NO]: { page: CONTACT },
+      [CommonResults.SUMMARY]: { page: CONTACT_SUMMARY }
     },
     backLink: s => (s.fromSummary === CONTACT_SUMMARY_SEEN ? CONTACT_SUMMARY.uri : ADDRESS_LOOKUP.uri)
   },
@@ -278,27 +211,27 @@ export default [
   {
     current: ADDRESS_SELECT,
     next: {
-      [ShowDigitalLicencePages.YES]: {
-        page: LICENCE_FULFILMENT
-      },
-      [ShowDigitalLicencePages.NO]: {
-        page: CONTACT
-      },
-      [CommonResults.SUMMARY]: {
-        page: CONTACT_SUMMARY
-      }
+      [ShowDigitalLicencePages.YES]: { page: HAS_LICENCE },
+      [ShowDigitalLicencePages.NO]: { page: CONTACT },
+      [CommonResults.SUMMARY]: { page: CONTACT_SUMMARY }
+    },
+    backLink: ADDRESS_LOOKUP.uri
+  },
+
+  {
+    current: HAS_LICENCE,
+    next: {
+      [ShowDigitalLicencePages.YES]: { page: LICENCE_FULFILMENT },
+      [ShowDigitalLicencePages.NO]: { page: CONTACT },
+      [CommonResults.SUMMARY]: { page: CONTACT_SUMMARY }
     },
     backLink: ADDRESS_LOOKUP.uri
   },
   {
     current: LICENCE_FULFILMENT,
     next: {
-      [CommonResults.OK]: {
-        page: LICENCE_CONFIRMATION_METHOD
-      },
-      [CommonResults.SUMMARY]: {
-        page: LICENCE_CONFIRMATION_METHOD
-      }
+      [CommonResults.OK]: { page: LICENCE_CONFIRMATION_METHOD },
+      [CommonResults.SUMMARY]: { page: LICENCE_CONFIRMATION_METHOD }
     },
     backLink: (status, permission) => {
       if (status.fromSummary === CONTACT_SUMMARY_SEEN) {
@@ -313,12 +246,8 @@ export default [
   {
     current: LICENCE_CONFIRMATION_METHOD,
     next: {
-      [CommonResults.OK]: {
-        page: CHECK_CONFIRMATION_CONTACT
-      },
-      [CommonResults.SUMMARY]: {
-        page: CONTACT
-      }
+      [CommonResults.OK]: { page: CHECK_CONFIRMATION_CONTACT },
+      [CommonResults.SUMMARY]: { page: CONTACT }
     },
     backLink: s => {
       const seenContactSummary = s.fromSummary === CONTACT_SUMMARY_SEEN
@@ -334,21 +263,15 @@ export default [
   {
     current: CHECK_CONFIRMATION_CONTACT,
     next: {
-      [CommonResults.OK]: {
-        page: CONTACT
-      }
+      [CommonResults.OK]: { page: CONTACT }
     },
     backLink: LICENCE_CONFIRMATION_METHOD.uri
   },
   {
     current: CONTACT,
     next: {
-      [CommonResults.OK]: {
-        page: NEWSLETTER
-      },
-      [CommonResults.SUMMARY]: {
-        page: CONTACT_SUMMARY
-      }
+      [CommonResults.OK]: { page: NEWSLETTER },
+      [CommonResults.SUMMARY]: { page: CONTACT_SUMMARY }
     },
     backLink: (status, transaction) => {
       const contactSummarySeen = status.fromSummary === CONTACT_SUMMARY_SEEN
@@ -366,9 +289,7 @@ export default [
   {
     current: NEWSLETTER,
     next: {
-      [CommonResults.OK]: {
-        page: CONTACT_SUMMARY
-      }
+      [CommonResults.OK]: { page: CONTACT_SUMMARY }
     },
     backLink: s => (s.fromSummary === CONTACT_SUMMARY_SEEN ? CONTACT_SUMMARY.uri : CONTACT.uri)
   },
@@ -376,9 +297,7 @@ export default [
   {
     current: CONTACT_SUMMARY,
     next: {
-      [CommonResults.OK]: {
-        page: TERMS_AND_CONDITIONS
-      }
+      [CommonResults.OK]: { page: TERMS_AND_CONDITIONS }
     }
   },
 
@@ -387,12 +306,8 @@ export default [
   {
     current: TERMS_AND_CONDITIONS,
     next: {
-      [CommonResults.OK]: {
-        page: AGREED
-      },
-      [CommonResults.RECURRING]: {
-        page: CHOOSE_PAYMENT
-      }
+      [CommonResults.OK]: { page: AGREED },
+      [CommonResults.RECURRING]: { page: CHOOSE_PAYMENT }
     },
     backLink: CONTACT_SUMMARY.uri
   },
@@ -400,12 +315,8 @@ export default [
   {
     current: CHOOSE_PAYMENT,
     next: {
-      [CommonResults.OK]: {
-        page: AGREED
-      },
-      [CommonResults.RECURRING]: {
-        page: SET_UP_PAYMENT
-      }
+      [CommonResults.OK]: { page: AGREED },
+      [CommonResults.RECURRING]: { page: SET_UP_PAYMENT }
     },
     backLink: TERMS_AND_CONDITIONS.uri
   },
@@ -413,9 +324,7 @@ export default [
   {
     current: SET_UP_PAYMENT,
     next: {
-      [CommonResults.OK]: {
-        page: AGREED
-      }
+      [CommonResults.OK]: { page: AGREED }
     },
     backLink: CHOOSE_PAYMENT.uri
   },
@@ -423,27 +332,21 @@ export default [
   {
     current: PAYMENT_CANCELLED,
     next: {
-      [CommonResults.OK]: {
-        page: AGREED
-      }
+      [CommonResults.OK]: { page: AGREED }
     }
   },
 
   {
     current: PAYMENT_FAILED,
     next: {
-      [CommonResults.OK]: {
-        page: AGREED
-      }
+      [CommonResults.OK]: { page: AGREED }
     }
   },
 
   {
     current: RENEWAL_INACTIVE,
     next: {
-      [CommonResults.OK]: {
-        page: LICENCE_LENGTH
-      }
+      [CommonResults.OK]: { page: LICENCE_LENGTH }
     },
     backLink: IDENTIFY.uri
   },
@@ -462,9 +365,7 @@ export default [
   {
     current: IDENTIFY,
     next: {
-      [CommonResults.OK]: {
-        page: LICENCE_SUMMARY
-      }
+      [CommonResults.OK]: { page: LICENCE_SUMMARY }
     },
     ...(process.env.CHANNEL === 'telesales' ? { backLink: JOURNEY_GOAL.uri } : {})
   },
@@ -483,27 +384,21 @@ export default [
   {
     current: CANCEL_RP_IDENTIFY,
     next: {
-      [CommonResults.OK]: {
-        page: CANCEL_RP_DETAILS
-      }
+      [CommonResults.OK]: { page: CANCEL_RP_DETAILS }
     },
     ...(process.env.CHANNEL === 'telesales' ? { backLink: JOURNEY_GOAL.uri } : {})
   },
   {
     current: CANCEL_RP_DETAILS,
     next: {
-      [CommonResults.OK]: {
-        page: CANCEL_RP_CONFIRM
-      }
+      [CommonResults.OK]: { page: CANCEL_RP_CONFIRM }
     },
     backLink: CANCEL_RP_IDENTIFY.uri
   },
   {
     current: CANCEL_RP_CONFIRM,
     next: {
-      [CommonResults.OK]: {
-        page: CANCEL_RP_COMPLETE
-      }
+      [CommonResults.OK]: { page: CANCEL_RP_COMPLETE }
     },
     backLink: CANCEL_RP_DETAILS.uri
   },
