@@ -114,10 +114,11 @@ describe('The existing licence page', () => {
 
   describe('getData', () => {
     it.each([
-      ['8D licence', createCurrentPermission({ licenceLength: '8D' })],
-      ['1D licence', createCurrentPermission({ licenceLength: '1D' })]
-    ])('redirects to the licence fulfilment page for licences less than 12 months: %s', async (title, currentPermission) => {
-      const existingPermissions = { permissions: [createLicence()] }
+      ['No existing permissions', createCurrentPermission(), []],
+      ['licence less than 12 months - 8D licence', createCurrentPermission({ licenceLength: '8D' }), [createLicence()]],
+      ['licence less than 12 months - 1D licence', createCurrentPermission({ licenceLength: '1D' }), [createLicence()]]
+    ])('redirects to the licence fulfilment page for %s', async (title, currentPermission, permissions) => {
+      const existingPermissions = { permissions }
       const getDataRedirectError = new GetDataRedirect(CONTACT.uri)
       const func = getData(getSampleRequest(existingPermissions, currentPermission))
       await expect(func).rejects.toThrow(getDataRedirectError)
