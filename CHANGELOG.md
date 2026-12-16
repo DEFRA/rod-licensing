@@ -1,4 +1,13 @@
 
+## v1.79.0-rc.4 (2026-12-16)
+
+#### :rocket: Enhancement
+* `gafl-webapp-service`
+  * [#2541](https://github.com/DEFRA/rod-licensing/pull/2541) Add 'has existing licence' page - #2540⁠ ([@jaucourt](https://github.com/jaucourt))
+
+#### Committers: 1
+- Phil Benson ([@jaucourt](https://github.com/jaucourt))
+
 ## v1.79.0-rc.3 (2026-12-14)
 
 #### :rocket: Enhancement
