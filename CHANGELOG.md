@@ -1,4 +1,12 @@
 
+## v1.79.0-rc.6 (2026-12-17)
+
+#### :bug: Bug Fix
+* [#2547](https://github.com/DEFRA/rod-licensing/pull/2547) Switch base node version to use Alpine 3.24 ([@jaucourt](https://github.com/jaucourt))
+
+#### Committers: 1
+- Phil Benson ([@jaucourt](https://github.com/jaucourt))
+
 ## v1.79.0-rc.5 (2026-12-16)
 
 #### :bug: Bug Fix
