@@ -17,7 +17,7 @@ const getAgeConcessionText = (permission, catalog) => {
 
 export const getData = async request => {
   const catalog = request.i18n.getCatalog()
-  const referenceNumber = request.params?.referenceNumber
+  const referenceNumber = request.params.referenceNumber
   const permissions = (await request.cache().helpers.existingPermissions.get()).permissions
   const permission = referenceNumber ? permissions.find(p => p.referenceNumber === referenceNumber) : permissions?.[0]
   if (!permission) {

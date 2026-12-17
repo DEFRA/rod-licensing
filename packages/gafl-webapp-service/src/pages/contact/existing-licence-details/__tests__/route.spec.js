@@ -142,12 +142,6 @@ describe('Existing licence page', () => {
         expect(concessionHelper.hasJunior).toHaveBeenCalledWith(existingPermission)
       })
 
-      it('calls licenceTypeDisplay to format the licence type', async () => {
-        const existingPermissions = { permissions: [createPermission('0001')] }
-        await getData(getSampleRequest(existingPermissions, {}))
-        expect(licenceTypeDisplay).toBeCalledTimes(1)
-      })
-
       it('processes senior concession permissions', async () => {
         const i18n = getMessages()
         const matchRef = '0001'
@@ -189,6 +183,13 @@ describe('Existing licence page', () => {
         expect(licenceTypeDisplay).toBeCalledTimes(1)
       })
 
+      it('calls licenceTypeDisplay with correct params', async () => {
+        const permission = createPermission('0001')
+        const request = getSampleRequest({ permissions: [ permission] }, {})
+        await getData(request)
+        expect(licenceTypeDisplay).toHaveBeenCalledWith( permission, request.i18n.getCatalog() )
+      })
+
       it('calls displayStartTime to format the start time', async () => {
         const test = Symbol('start')
         displayStartTime.mockReturnValueOnce(test)
@@ -197,12 +198,30 @@ describe('Existing licence page', () => {
         expect(displayStartTime).toHaveLastReturnedWith(test)
       })
 
+      it('calls displayStartTime with correct params', async () => {
+        const test = Symbol('start')
+        displayStartTime.mockReturnValueOnce(test)
+        const permission = createPermission('0001')
+        const request = getSampleRequest({ permissions: [ permission] }, {})
+        await getData(request)
+        expect(displayStartTime).toHaveBeenCalledWith( request, permission )
+      })
+
       it('calls displayEndTime to format the end time', async () => {
         const test = Symbol('end')
         displayEndTime.mockReturnValueOnce(test)
         const existingPermissions = { permissions: [createPermission('0001')] }
         await getData(getSampleRequest(existingPermissions, {}))
         expect(displayEndTime).toHaveLastReturnedWith(test)
+      })
+
+      it('calls displayEndTime with correct params', async () => {
+        const test = Symbol('end')
+        displayEndTime.mockReturnValueOnce(test)
+        const permission = createPermission('0001')
+        const request = getSampleRequest({ permissions: [ permission] }, {})
+        await getData(request)
+        expect(displayEndTime).toHaveBeenCalledWith( request, permission )
       })
     })
   })
