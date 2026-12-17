@@ -13,7 +13,7 @@
         {{ govukPanel({
             titleHtml: titleHtml,
             html: '<strong>' + data.paymentAmount + '</strong><br><br>' +
-            mssgs.fallback_page_name + ': ' + data.customerName
+            mssgs.fallback_page_name + ': ' + (data.customerName | escape)
         }) }}
 
         {# TODO IWTF-5332: Add licence start and expiry dates to confirmation panel #}
