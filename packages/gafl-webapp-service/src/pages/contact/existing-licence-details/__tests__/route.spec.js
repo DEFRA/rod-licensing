@@ -185,9 +185,9 @@ describe('Existing licence page', () => {
 
       it('calls licenceTypeDisplay with correct params', async () => {
         const permission = createPermission('0001')
-        const request = getSampleRequest({ permissions: [ permission] }, {})
+        const request = getSampleRequest({ permissions: [permission] }, {})
         await getData(request)
-        expect(licenceTypeDisplay).toHaveBeenCalledWith( permission, request.i18n.getCatalog() )
+        expect(licenceTypeDisplay).toHaveBeenCalledWith(permission, request.i18n.getCatalog())
       })
 
       it('calls displayStartTime to format the start time', async () => {
@@ -202,9 +202,9 @@ describe('Existing licence page', () => {
         const test = Symbol('start')
         displayStartTime.mockReturnValueOnce(test)
         const permission = createPermission('0001')
-        const request = getSampleRequest({ permissions: [ permission] }, {})
+        const request = getSampleRequest({ permissions: [permission] }, {})
         await getData(request)
-        expect(displayStartTime).toHaveBeenCalledWith( request, permission )
+        expect(displayStartTime).toHaveBeenCalledWith(request, permission)
       })
 
       it('calls displayEndTime to format the end time', async () => {
@@ -219,9 +219,9 @@ describe('Existing licence page', () => {
         const test = Symbol('end')
         displayEndTime.mockReturnValueOnce(test)
         const permission = createPermission('0001')
-        const request = getSampleRequest({ permissions: [ permission] }, {})
+        const request = getSampleRequest({ permissions: [permission] }, {})
         await getData(request)
-        expect(displayEndTime).toHaveBeenCalledWith( request, permission )
+        expect(displayEndTime).toHaveBeenCalledWith(request, permission)
       })
     })
   })
