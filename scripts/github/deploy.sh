@@ -85,6 +85,33 @@ git push origin "${NEW_VERSION}"
 echo "Publishing latest packages to npm"
 lerna publish --registry=https://registry.npmjs.org/ from-git --yes --pre-dist-tag rc --no-verify-access
 
+# The Dockerfiles use `npm ci`, so each package's lockfile must reference the versions just published.
+# This can only be done after publishing, as npm needs to resolve the new inter-package versions.
+sync_package_locks() {
+  for dockerfile in packages/*/Dockerfile; do
+    (cd "$(dirname "${dockerfile}")" && npm install --package-lock-only --workspaces=false --ignore-scripts --no-audit --no-fund) || return 1
+  done
+}
+
+echo "Syncing package-lock files with the published versions"
+for attempt in 1 2 3 4 5; do
+  npm cache clean --force > /dev/null 2>&1 || true
+  if sync_package_locks; then
+    break
+  fi
+  if [ "${attempt}" -eq 5 ]; then
+    echo "Unable to sync package-lock files"
+    exit 1
+  fi
+  echo "package-lock file sync failed (attempt ${attempt} of 5). Retrying in 30 seconds."
+  sleep 30
+done
+if [[ -n "$(git status --porcelain -- 'packages/*/package-lock.json')" ]]; then
+  git add packages/*/package-lock.json
+  git commit -m "chore(release): sync package-lock files for ${NEW_VERSION}" --no-verify
+  git push origin "${BRANCH}:${BRANCH}" --no-verify
+fi
+
 # If we've pushed a new release into master and it is not a hotfix/patch, then merge the changes back to develop
 if [ "${BRANCH}" == "master" ] && [ "${RELEASE_TYPE}" != "patch" ]; then
   git checkout develop
