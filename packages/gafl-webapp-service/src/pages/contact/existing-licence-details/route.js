@@ -26,8 +26,8 @@ export const getData = async request => {
       permission: { referenceNumber: null },
       startTimeString: '',
       endTimeString: '',
-      disabled: undefined,
-      ageConcession: undefined,
+      disabled: false,
+      ageConcession: false,
       ageConcessionText: '',
       licenceTypeStr: licenceTypeDisplay({}, catalog),
       licenceSummaryRows: []

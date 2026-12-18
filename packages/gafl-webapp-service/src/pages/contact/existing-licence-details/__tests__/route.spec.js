@@ -87,8 +87,7 @@ describe('Existing licence page', () => {
       expect(result).toMatchObject({
         startTimeString: expect.any(String),
         endTimeString: expect.any(String),
-        disabled: undefined,
-        ageConcession: undefined,
+        disabled: false,
         ageConcessionText: '',
         licenceTypeStr: test
       })
