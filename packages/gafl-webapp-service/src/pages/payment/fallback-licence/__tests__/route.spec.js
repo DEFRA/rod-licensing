@@ -1,10 +1,12 @@
 import { getData } from '../route.js'
 import { NEW_TRANSACTION } from '../../../../uri.js'
+import { displayStartTime, displayEndTime } from '../../../../processors/date-and-time-display.js'
 import { displayPrice } from '../../../../processors/price-display.js'
 import { isRecurringPayment } from '../../../../processors/recurring-pay-helper.js'
 import { addLanguageCodeToUri } from '../../../../processors/uri-helper.js'
 
 jest.mock('../../../../processors/price-display.js')
+jest.mock('../../../../processors/date-and-time-display.js')
 jest.mock('../../../../processors/recurring-pay-helper.js')
 jest.mock('../../../../processors/uri-helper.js')
 
@@ -42,6 +44,8 @@ describe('The fallback licence page handler', () => {
     jest.resetAllMocks()
 
     displayPrice.mockReturnValue('£25')
+    displayStartTime.mockReturnValue('9:00am on 17 December 2026')
+    displayEndTime.mockReturnValue('11:59pm on 16 December 2027')
     isRecurringPayment.mockReturnValue(false)
     addLanguageCodeToUri.mockImplementation((request, uri) => `/en${uri}`)
   })
@@ -75,6 +79,40 @@ describe('The fallback licence page handler', () => {
     const result = await getData(request)
 
     expect(result.customerName).toBe('Jane Smith')
+  })
+
+  it('formats the licence start date using displayStartTime', async () => {
+    const permission = getSamplePermission()
+    const request = getSampleRequest({ permission })
+
+    await getData(request)
+
+    expect(displayStartTime).toHaveBeenCalledWith(request, permission)
+  })
+
+  it('formats the licence expiry date using displayEndTime', async () => {
+    const permission = getSamplePermission()
+    const request = getSampleRequest({ permission })
+
+    await getData(request)
+
+    expect(displayEndTime).toHaveBeenCalledWith(request, permission)
+  })
+
+  it('returns the formatted licence start date', async () => {
+    const request = getSampleRequest()
+
+    const result = await getData(request)
+
+    expect(result.licenceStartDate).toBe('9:00am on 17 December 2026')
+  })
+
+  it('returns the formatted licence expiry date', async () => {
+    const request = getSampleRequest()
+
+    const result = await getData(request)
+
+    expect(result.licenceExpiryDate).toBe('11:59pm on 16 December 2027')
   })
 
   it.each([

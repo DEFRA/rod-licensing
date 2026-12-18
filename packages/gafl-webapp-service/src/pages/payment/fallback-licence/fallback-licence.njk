@@ -13,10 +13,10 @@
         {{ govukPanel({
             titleHtml: titleHtml,
             html: '<strong>' + data.paymentAmount + '</strong><br><br>' +
-            mssgs.fallback_page_name + ': ' + (data.customerName | escape)
+            mssgs.fallback_page_name + ': ' + (data.customerName | escape) + '<br>' +
+            mssgs.fallback_page_licence_valid_from_1 + (data.licenceStartDate | escape) + '<br>' +
+            mssgs.fallback_page_licence_valid_until_1 + (data.licenceExpiryDate | escape)
         }) }}
-
-        {# TODO IWTF-5332: Add licence start and expiry dates to confirmation panel #}
 
         <h2 class="govuk-heading-m">
              {{ mssgs.fallback_page_licence_details }}
