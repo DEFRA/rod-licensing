@@ -1,4 +1,13 @@
 
+## v1.79.0-rc.7 (2026-12-18)
+
+#### :rocket: Enhancement
+* `gafl-webapp-service`
+  * [#2520](https://github.com/DEFRA/rod-licensing/pull/2520) Cache Storm API token ([@irisfaraway](https://github.com/irisfaraway))
+
+#### Committers: 1
+- Iris Faraway ([@irisfaraway](https://github.com/irisfaraway))
+
 ## v1.79.0-rc.6 (2026-12-17)
 
 #### :bug: Bug Fix
