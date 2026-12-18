@@ -8,6 +8,8 @@ const renderFallbackLicence = (overrides = {}, messages = en) =>
     data: {
       paymentAmount: '£25',
       customerName: 'Happy Angler',
+      licenceStartDate: '9:00am on 17 December 2026',
+      licenceExpiryDate: '11:59pm on 16 December 2027',
       postalLicence: false,
       recurringPayment: false,
       uri: {
@@ -34,6 +36,30 @@ describe('The fallback licence confirmation template', () => {
     })
 
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+  })
+
+  it('renders the licence start date in the confirmation panel', async () => {
+    const html = await renderFallbackLicence()
+
+    expect(html).toContain(`${en.fallback_page_licence_valid_from_1}9:00am on 17 December 2026`)
+  })
+
+  it('renders the licence expiry date in the confirmation panel', async () => {
+    const html = await renderFallbackLicence()
+
+    expect(html).toContain(`${en.fallback_page_licence_valid_until_1}11:59pm on 16 December 2027`)
+  })
+
+  it('renders the Welsh licence start date in the confirmation panel', async () => {
+    const html = await renderFallbackLicence({}, cy)
+
+    expect(html).toContain(`${cy.fallback_page_licence_valid_from_1}9:00am on 17 December 2026`)
+  })
+
+  it('renders the Welsh licence expiry date in the confirmation panel', async () => {
+    const html = await renderFallbackLicence({}, cy)
+
+    expect(html).toContain(`${cy.fallback_page_licence_valid_until_1}11:59pm on 16 December 2027`)
   })
 
   it.each([
