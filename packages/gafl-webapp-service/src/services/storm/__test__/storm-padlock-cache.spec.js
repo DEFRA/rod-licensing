@@ -162,9 +162,8 @@ describe('storm-padlock-cache', () => {
         expect(decipherSetAuthTagSpy).toHaveBeenCalledWith(expectedAuthTag)
       })
 
-      it('uses the stored iv to decrypt', async () => {
+      it.each(['nice iv 1', 'another nice iv', 'WOW ANOTHER IV'])('uses the stored iv to decrypt', async expectedIv => {
         const bufferSpy = jest.spyOn(Buffer, 'from')
-        const expectedIv = 'what a lovely iv'
         mockCacheGet({ iv: expectedIv })
         const cache = new StormPadlockCache()
 
@@ -210,19 +209,24 @@ describe('storm-padlock-cache', () => {
         expect(decipherFinalSpy).toHaveBeenCalledWith('utf8')
       })
 
-      it('returns the decrypted token from the cache', async () => {
+      it.each([
+        ['update output', 'final output'],
+        ['another update output', 'another final output'],
+        ['update value 3', '!']
+      ])('returns the decrypted token from the cache', async (updateValue, finalValue) => {
         crypto.createDecipheriv.mockImplementationOnce(() => {
           return {
-            final: jest.fn(() => '!'),
+            final: jest.fn(() => finalValue),
             setAuthTag: jest.fn(),
-            update: jest.fn(() => 'what a lovely token')
+            update: jest.fn(() => updateValue)
           }
         })
+        const expectedCachedToken = `${updateValue}${finalValue}`
 
         mockCacheGet()
         const cache = new StormPadlockCache()
 
-        expect(await cache.getCachedToken()).toBe('what a lovely token!')
+        expect(await cache.getCachedToken()).toBe(expectedCachedToken)
       })
     })
 
@@ -259,17 +263,19 @@ describe('storm-padlock-cache', () => {
       expect(randomBytesSpy).toHaveBeenCalledWith(16)
     })
 
-    it('calls createCipheriv with the correct arguments', async () => {
-      const createCipherivSpy = jest.spyOn(crypto, 'createCipheriv')
-      const expectedIv = 'what a lovely iv'
-      crypto.randomBytes.mockReturnValueOnce(expectedIv)
+    it.each(['this is my iv', 'actually this my iv', 'no wait this is the one'])(
+      'calls createCipheriv with the correct arguments',
+      async expectedIv => {
+        const createCipherivSpy = jest.spyOn(crypto, 'createCipheriv')
+        crypto.randomBytes.mockReturnValueOnce(expectedIv)
 
-      const cache = new StormPadlockCache()
+        const cache = new StormPadlockCache()
 
-      await cache.setCachedToken('foo', 100)
+        await cache.setCachedToken('foo', 100)
 
-      expect(createCipherivSpy).toHaveBeenCalledWith('aes-256-gcm', expect.any(Buffer), expectedIv)
-    })
+        expect(createCipherivSpy).toHaveBeenCalledWith('aes-256-gcm', expect.any(Buffer), expectedIv)
+      }
+    )
 
     it('encrypts the encrypted token', async () => {
       const cipherUpdateSpy = jest.fn()
@@ -323,22 +329,17 @@ describe('storm-padlock-cache', () => {
       expect(cipherGetAuthTagSpy).toHaveBeenCalled()
     })
 
-    it('caches the encrypted token', async () => {
-      const expectedEncryptedToken = 'what a lovely encrypted token!'
-      const expectedIv = 'what a lovely iv'
-      const expectedAuthTag = 'what a lovely auth tag'
-      const expectedEncryptedData = {
-        encryptedToken: expectedEncryptedToken,
-        iv: expectedIv,
-        authTag: expectedAuthTag
-      }
-
-      crypto.randomBytes.mockReturnValueOnce(expectedIv)
+    it.each([
+      ['update', 'final', 'authTag', 'iv'],
+      ['another update', 'another final', 'another authTag', 'another iv'],
+      ['Update the 3rd', 'FINAL THE THIRD', 'AUTHTAG NUMERO TRES', 'IV 3!!!']
+    ])('caches the encrypted token', async (updateValue, finalValue, authTagValue, ivValue) => {
+      crypto.randomBytes.mockReturnValueOnce(ivValue)
       crypto.createCipheriv.mockImplementationOnce(() => {
         return {
-          getAuthTag: jest.fn(() => 'what a lovely auth tag'),
-          final: jest.fn(() => '!'),
-          update: jest.fn(() => 'what a lovely encrypted token')
+          getAuthTag: jest.fn(() => authTagValue),
+          final: jest.fn(() => finalValue),
+          update: jest.fn(() => updateValue)
         }
       })
 
@@ -347,6 +348,12 @@ describe('storm-padlock-cache', () => {
         return { set: cacheSetSpy }
       })
       const cache = new StormPadlockCache()
+
+      const expectedEncryptedData = {
+        encryptedToken: `${updateValue}${finalValue}`,
+        iv: ivValue,
+        authTag: authTagValue
+      }
 
       await cache.setCachedToken('foo', 100)
 
