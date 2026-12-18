@@ -1,6 +1,7 @@
 import { StormPadlockCache } from './storm-padlock-cache.js'
 
-const getTimeout = () => Number.parseInt(process.env.STORM_PADLOCK_API_TIMEOUT_MS) || 20000
+const STORM_PADLOCK_API_TIMEOUT_MS_DEFAULT = 20000
+const getTimeout = () => Number.parseInt(process.env.STORM_PADLOCK_API_TIMEOUT_MS) || STORM_PADLOCK_API_TIMEOUT_MS_DEFAULT
 
 const requestUser = async email => {
   const token = await getBearerToken()
