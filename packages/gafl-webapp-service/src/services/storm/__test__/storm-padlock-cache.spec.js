@@ -254,7 +254,7 @@ describe('storm-padlock-cache', () => {
       expect(bufferSpy).toHaveBeenCalledWith(process.env.STORM_PADLOCK_TOKEN_KEY, 'hex')
     })
 
-    it('generates an iv', async () => {
+    it('generates an iv using randomBytes()', async () => {
       const randomBytesSpy = jest.spyOn(crypto, 'randomBytes')
 
       const cache = new StormPadlockCache()
