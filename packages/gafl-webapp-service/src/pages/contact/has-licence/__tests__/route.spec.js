@@ -49,13 +49,20 @@ const endDates = aDate => {
   return dates
 }
 
-const createLicence = ({ subtype = 'C', numberOfRods = '3', endDate = new Date(), length = '12M' } = {}) => {
+const createLicence = ({
+  subtype = 'C',
+  numberOfRods = '3',
+  endDate = new Date(new Date().getFullYear() + 1, 2, 10, 5),
+  referenceNumber,
+  length = '12M'
+} = {}) => {
   const permitBase = {
     '8D': { durationMagnitude: 8, durationDesignator: { description: 'D' } },
     '1D': { durationMagnitude: 1, durationDesignator: { description: 'D' } },
     '12M': { durationMagnitude: 12, durationDesignator: { description: 'M' } },
     fallback: { durationMagnitude: 0, durationDesignator: { description: 'D' } }
   }
+
   const permit = permitBase?.[length] || permitBase.fallback
   let label
   switch (subtype) {
@@ -70,6 +77,7 @@ const createLicence = ({ subtype = 'C', numberOfRods = '3', endDate = new Date()
       break
   }
   return {
+    referenceNumber,
     endDate: endDate.toISOString(),
     permit: {
       ...permit,
@@ -154,6 +162,35 @@ describe('The existing licence page', () => {
       expect(spy).toBeCalledTimes(existingPermissions.permissions.length)
     })
 
+    it.each([
+      ['does not have link to licence details when isLicenceForYou is false', false, '0001'],
+      ['has a link to licence details when isLicenceForYou is true', true, '0001']
+    ])('%s', async (title, isLicenceForYou, referenceNumber) => {
+      const currentPermission = createCurrentPermission({ isLicenceForYou })
+      const existingPermissions = {
+        permissions: [createLicence({ referenceNumber })]
+      }
+      const result = await getData(getSampleRequest(existingPermissions, currentPermission))
+      expect(result.rows).toMatchObject([
+        [
+          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: isLicenceForYou ? expect.stringContaining(referenceNumber) : '' })
+        ]
+      ])
+    })
+
+    it('has a link without a reference number if not available', async () => {
+      const isLicenceForYou = true
+      const currentPermission = createCurrentPermission({ isLicenceForYou })
+      const existingPermissions = {
+        permissions: [createLicence()]
+      }
+      const result = await getData(getSampleRequest(existingPermissions, currentPermission))
+      expect(result.rows[0][3].html).toMatch('href="/buy/existing-licence-details/"')
+    })
+
     it('correctly orders licences by type (salmon first) and number of rods', async () => {
       const i18n = getMessages()
       const { midnight, midday } = endDates(new Date())
@@ -173,35 +210,37 @@ describe('The existing licence page', () => {
         [
           expect.objectContaining({ html: i18n.licence_type_radio_salmon_payment_summary }),
           expect.objectContaining({ html: i18n.licence_type_12m }),
-          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.stringContaining('12:00pm (midday)<br/>5 March') }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
           expect.objectContaining({ html: i18n.licence_type_radio_salmon_payment_summary }),
           expect.objectContaining({ html: i18n.licence_type_12m }),
-          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.stringContaining('12:00pm (midday)<br/>5 March') }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
           expect.objectContaining({ html: i18n.licence_type_radio_trout_three_rod_payment_summary }),
           expect.objectContaining({ html: i18n.licence_type_12m }),
-          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.stringContaining('11:59pm<br/>4 March') }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
           expect.objectContaining({ html: i18n.licence_type_radio_trout_three_rod_payment_summary }),
           expect.objectContaining({ html: i18n.licence_type_12m }),
-          expect.objectContaining({ html: expect.any(String) }),
+          expect.objectContaining({ html: expect.stringContaining('11:59pm<br/>4 March') }),
           expect.objectContaining({ html: expect.any(String) })
         ],
         [
           expect.objectContaining({ html: i18n.licence_type_radio_trout_two_rod_payment_summary }),
           expect.objectContaining({ html: i18n.licence_type_12m }),
-          expect.objectContaining({ html: expect.any(String) }),
+          // time determined by test run
+          expect.objectContaining({ html: expect.stringContaining('5:00am<br/>10 March') }),
           expect.objectContaining({ html: expect.any(String) })
         ]
       ])
     })
+
     it('returns an empty licence type for licence with an unrecognised permit subtype', async () => {
       const i18n = getMessages()
       const existingPermissions = {

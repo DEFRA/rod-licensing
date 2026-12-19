@@ -19,7 +19,7 @@ const senior = {
   }
 }
 
-const disabledbb = {
+const disabledBB = {
   type: CONCESSION.DISABLED,
   proof: {
     type: CONCESSION_PROOF.blueBadge,
@@ -56,14 +56,20 @@ describe('The concession helper', () => {
     expect(permission.concessions).toContainEqual(junior)
     expect(permission.concessions.length).toBe(1)
   })
+  it('hasSenior is false', () => {
+    expect(f.hasSenior(permission)).toBeFalsy()
+  })
   it('add senior', () => {
     f.addSenior(permission)
     expect(permission.concessions).toContainEqual(senior)
     expect(permission.concessions.length).toBe(1)
   })
+  it('hasJunior is false', () => {
+    expect(f.hasJunior(permission)).toBeFalsy()
+  })
   it('add blue badge', () => {
     f.addDisabled(permission, CONCESSION_PROOF.blueBadge, '123')
-    expect(permission.concessions).toContainEqual(disabledbb)
+    expect(permission.concessions).toContainEqual(disabledBB)
     expect(permission.concessions.length).toBe(2)
   })
   it('add NI', () => {
@@ -124,12 +130,43 @@ describe('The concession helper', () => {
     })
   })
 
+  describe('concession tests', () => {
+    it('return correct results when no concessions present', () => {
+      const permission = {}
+      expect(f.hasSenior(permission)).toBeFalsy()
+      expect(f.hasJunior(permission)).toBeFalsy()
+      expect(f.hasDisabled(permission)).toBeFalsy()
+    })
+
+    it('returns correct results when senior concession present', () => {
+      const permission = {}
+      f.addSenior(permission)
+      expect(f.hasSenior(permission)).toBeTruthy()
+      expect(f.hasJunior(permission)).toBeFalsy()
+      expect(f.hasDisabled(permission)).toBeFalsy()
+    })
+
+    it('returns correct results when junior concession present', () => {
+      const permission = {}
+      f.addJunior(permission)
+      expect(f.hasSenior(permission)).toBeFalsy()
+      expect(f.hasJunior(permission)).toBeTruthy()
+      expect(f.hasDisabled(permission)).toBeFalsy()
+    })
+
+    it('returns correct results when disabled concession present', () => {
+      const permission = {}
+      f.addDisabled(permission, CONCESSION_PROOF.NI, '456')
+      expect(f.hasDisabled(permission)).toBeTruthy()
+    })
+  })
+
   describe('ageConcessionHelper', () => {
     beforeEach(jest.clearAllMocks)
 
     const getSamplePermission = ({
       licenceStartDate = LICENCE_START_DATE,
-      licensee = getLicensee(67, licenceStartDate),
+      licensee = getLicensee({ age: 67, referenceDate: licenceStartDate }),
       concessions = []
     } = {}) => ({
       licenceStartDate,
