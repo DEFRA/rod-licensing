@@ -15,7 +15,7 @@ import {
   NAME,
   NEW_TRANSACTION,
   NEWSLETTER,
-  HAS_LICENCE
+  LICENCE_FULFILMENT
 } from '../../../../../uri.js'
 import { ADULT_TODAY, JUNIOR_TODAY, dobHelper } from '../../../../../__mocks__/test-utils-business-rules'
 import { licenceToStart } from '../../../../licence-details/licence-to-start/update-transaction'
@@ -159,14 +159,14 @@ describe('The manual address entry page', () => {
       expect(response.headers.location).toHaveValidPathFor(CONTACT.uri)
     })
 
-    it('redirects to the "has licence" page if it is a 12 month adult licence', async () => {
+    it('redirects to the fulfilment page if it is a 12 month adult licence', async () => {
       const addr = Object.assign({}, goodAddress)
       await injectWithCookies('POST', DATE_OF_BIRTH.uri, dobHelper(ADULT_TODAY))
       await injectWithCookies('POST', LICENCE_LENGTH.uri, { 'licence-length': '12M' })
       isPhysical.mockReturnValueOnce(true)
       const response = await injectWithCookies('POST', ADDRESS_ENTRY.uri, addr)
       expect(response.statusCode).toBe(302)
-      expect(response.headers.location).toHaveValidPathFor(HAS_LICENCE.uri)
+      expect(response.headers.location).toHaveValidPathFor(LICENCE_FULFILMENT.uri)
     })
 
     it('redirects to the contact page if it is a 12 month junior licence on posting a valid UK address', async () => {

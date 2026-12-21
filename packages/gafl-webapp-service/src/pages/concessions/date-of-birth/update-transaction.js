@@ -3,6 +3,7 @@ import { DATE_OF_BIRTH } from '../../../uri.js'
 import { ageConcessionHelper } from '../../../processors/concession-helper.js'
 import { cacheDateFormat } from '../../../processors/date-and-time-display.js'
 import { onLengthChange } from '../../licence-details/licence-length/update-transaction.js'
+import { updateExistingPermissions } from '../../../processors/permissions-helper.js'
 
 /**
  * Transfer the validated page object
@@ -20,6 +21,7 @@ export default async request => {
 
   // Work out the junior or senior concession at the point at which the licence starts
   const permission = await request.cache().helpers.transaction.getCurrentPermission()
+  const status = await request.cache().helpers.status.getCurrentPermission()
 
   // Set the data of birth in the licensee object
   permission.licensee.birthDate = dateOfBirth
@@ -30,4 +32,7 @@ export default async request => {
 
   // Write the permission down
   await request.cache().helpers.transaction.setCurrentPermission(permission)
+  if (status.fromSummary && permission.licenceLength === '12M') {
+    await updateExistingPermissions(request, permission.licensee)
+  }
 }
