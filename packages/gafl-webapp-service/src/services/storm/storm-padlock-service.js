@@ -161,7 +161,6 @@ export const sendPaymentToPadlock = async (userId, request, transaction) => {
   if (response.ok) {
     const resBody = await response.json()
     debug('Payment initiated in Storm Padlock:', resBody)
-    return true
   } else {
     const responseData = {
       status: response.status,
