@@ -414,6 +414,10 @@ describe('storm-padlock-service', () => {
       globalThis.fetch = jest.fn().mockRejectedValueOnce(error)
     }
 
+    const mockFetchFailureResponse = (status, statusText) => {
+      globalThis.fetch = jest.fn().mockResolvedValueOnce({ ok: false, status, statusText })
+    }
+
     const getMockRequest = () => ({
       i18n: {
         getCatalog: () => ({})
@@ -590,6 +594,22 @@ describe('storm-padlock-service', () => {
         mockFetchErrorResponse(expectedError)
 
         await expect(sendPaymentToPadlock(123456, getMockRequest(), getMockTransaction())).rejects.toThrow(expectedError)
+      })
+    })
+
+    describe.each([
+      [400, 'Bad Request'],
+      [403, 'Forbidden'],
+      [500, 'Internal Server Error']
+    ])('when fetch returns an unsuccessful %d response', (status, statusText) => {
+      it('throws the error', async () => {
+        mockCachedToken()
+        mockFetchFailureResponse(status, statusText)
+
+        await expect(sendPaymentToPadlock(123456, getMockRequest(), getMockTransaction())).rejects.toThrow(
+          'Failure sending payment to Storm API',
+          { status, statusText }
+        )
       })
     })
   })
