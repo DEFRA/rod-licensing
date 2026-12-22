@@ -458,9 +458,27 @@ describe('storm-padlock-service', () => {
     })
 
     it.each([
-      [123, { cost: 10, id: 456, paymentId: 789, oneTimeToken: 'foo', firstName: 'Salmon', lastName: 'Jones' }, 'Twenty-rod licence'],
-      [987, { cost: 45.5, id: 654, paymentId: 321, oneTimeToken: 'bar', firstName: 'Trout', lastName: 'Smith' }, 'Just one rod this time']
-    ])('sends expected fetch request', async (userId, transactionData, description) => {
+      [
+        'https://www.example.com/',
+        123,
+        { cost: 10, id: 'abc-456', paymentId: 'def-789', oneTimeToken: 'foo', firstName: 'Salmon', lastName: 'Jones' },
+        'Twenty-rod licence'
+      ],
+      [
+        'https://payment.example.com/initiate',
+        987654321,
+        {
+          cost: 45.5,
+          id: 'this-is-my-transaction-id',
+          paymentId: 'this-is-my-payment-id',
+          oneTimeToken: 'this-is-my-token',
+          firstName: 'Trout',
+          lastName: 'Smith'
+        },
+        'Just one rod this time'
+      ]
+    ])('sends expected fetch request', async (url, userId, transactionData, description) => {
+      process.env.STORM_PADLOCK_API_INITIATE_PAYMENT_URL = url
       const transaction = getMockTransaction(transactionData)
       licenceTypeAndLengthDisplay.mockReturnValueOnce(description)
       const expectedToken = 'nice cached token'
@@ -503,7 +521,7 @@ describe('storm-padlock-service', () => {
 
       await sendPaymentToPadlock(userId, getMockRequest(), transaction)
 
-      expect(fetch).toHaveBeenCalledWith('https://www.example.com/payment', {
+      expect(fetch).toHaveBeenCalledWith(url, {
         method: 'post',
         headers: {
           accept: 'application/problem+json',
