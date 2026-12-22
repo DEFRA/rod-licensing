@@ -424,7 +424,8 @@ describe('agreed-handler', () => {
                   params: {
                     one_time_token: Symbol('one_time_token')
                   }
-                }
+                },
+                next_url: { href: 'https://pay.gov.uk/payment' }
               }
             })
           })
