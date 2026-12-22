@@ -121,9 +121,12 @@ const retrieveAndCacheToken = async cache => {
   })()
 
   if (response.ok) {
+    const cookie = response.headers.getSetCookie()[0]
     const { access_token: token, expires_in: timeout } = await response.json()
-    await cache.setCachedToken(token, timeout)
-    return token
+
+    await cache.setCachedToken(token, timeout, cookie)
+
+    return { token, cookie }
   } else {
     const responseData = {
       status: response.status,

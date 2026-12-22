@@ -22,9 +22,12 @@ const { value: debug } = db.mock.results[db.mock.calls.findIndex(c => c[0] === '
 
 describe('storm-padlock-service', () => {
   describe('getBearerToken', () => {
-    const mockFetchSuccessResponse = (accessToken = 'foo', expiresIn = 1000) => {
+    const mockFetchSuccessResponse = ({ accessToken = 'foo', expiresIn = 1000, cookies = 'gateway_aff=bar' } = {}) => {
       globalThis.fetch = jest.fn().mockResolvedValueOnce({
         ok: true,
+        headers: {
+          getSetCookie: () => [...cookies]
+        },
         json: () => ({
           access_token: accessToken,
           expires_in: expiresIn
@@ -165,32 +168,44 @@ describe('storm-padlock-service', () => {
         }
       )
 
-      it('updates the cache with the correct token value and token timeout', async () => {
-        const setCachedTokenSpy = jest.fn(async () => {})
-        StormPadlockCache.mockImplementationOnce(() => {
-          return {
-            getCachedToken: jest.fn(async () => {}),
-            setCachedToken: setCachedTokenSpy,
-            disconnect: jest.fn(async () => {})
-          }
-        })
+      it.each([
+        [Symbol('expectedCookie'), ['something else', 'another something else']],
+        [Symbol('anotherCookie'), ['nope']],
+        [Symbol('put that cookie down!'), []]
+      ])(
+        'updates the cache with the correct token value, token timeout and gateway affinity cookie',
+        async (expectedCookie, additionalCookies) => {
+          const setCachedTokenSpy = jest.fn(async () => {})
+          StormPadlockCache.mockImplementationOnce(() => {
+            return {
+              getCachedToken: jest.fn(async () => {}),
+              setCachedToken: setCachedTokenSpy,
+              disconnect: jest.fn(async () => {})
+            }
+          })
 
+          const expectedToken = Symbol('expectedToken')
+          const expectedTimeout = Symbol('expectedTimeout')
+          mockFetchSuccessResponse({
+            accessToken: expectedToken,
+            expiresIn: expectedTimeout,
+            cookies: [expectedCookie, ...additionalCookies]
+          })
+
+          await getBearerToken()
+
+          expect(setCachedTokenSpy).toHaveBeenCalledWith(expectedToken, expectedTimeout, expectedCookie)
+        }
+      )
+
+      it('returns the token and cookie', async () => {
         const expectedToken = Symbol('expectedToken')
-        const expectedTimeout = Symbol('expectedTimeout')
-        mockFetchSuccessResponse(expectedToken, expectedTimeout)
+        const expectedCookie = Symbol('expectedCookie')
+        mockFetchSuccessResponse({ accessToken: expectedToken, cookies: [expectedCookie] })
 
-        await getBearerToken()
+        const tokenData = await getBearerToken()
 
-        expect(setCachedTokenSpy).toHaveBeenCalledWith(expectedToken, expectedTimeout)
-      })
-
-      it('returns the token', async () => {
-        const expectedToken = Symbol('expectedToken')
-        mockFetchSuccessResponse(expectedToken)
-
-        const token = await getBearerToken()
-
-        expect(token).toBe(expectedToken)
+        expect(tokenData).toEqual({ token: expectedToken, cookie: expectedCookie })
       })
 
       it('disconnects from the cache', async () => {

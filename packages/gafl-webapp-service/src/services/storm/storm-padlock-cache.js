@@ -60,14 +60,14 @@ export class StormPadlockCache {
     const cachedData = await this.#cache.get('storm_token')
 
     if (cachedData) {
-      const token = await this.#decryptToken(cachedData)
-      return token
+      const token = await this.#decryptToken(cachedData.encryptedData)
+      return { token, cookie: cachedData.cookie }
     } else {
       return null
     }
   }
 
-  async setCachedToken (value, timeout) {
+  async setCachedToken (value, timeout, cookie) {
     const encryptedData = await this.#encryptToken(value)
 
     // We shave 30 seconds off the provided cache timeout, to allow for any delays in the API.
@@ -77,7 +77,7 @@ export class StormPadlockCache {
     const timeoutWithWiggleRoom = Math.max(timeout - TIMEOUT_WIGGLE_ROOM_IN_SECONDS, 0)
     const timeoutInMilliseconds = timeoutWithWiggleRoom * 1000
 
-    await this.#cache.set('storm_token', encryptedData, timeoutInMilliseconds)
+    await this.#cache.set('storm_token', { encryptedData, cookie }, timeoutInMilliseconds)
   }
 
   async disconnect () {
