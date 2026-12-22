@@ -3,6 +3,7 @@ import { prepareApiTransactionPayload, prepareApiFinalisationPayload } from '../
 import { sendPayment, getPaymentStatus, sendRecurringPayment } from '../../services/payment/govuk-pay-service.js'
 import { preparePayment, prepareRecurringPaymentAgreement } from '../../processors/payment.js'
 import { useStormPadlock } from '../../processors/storm-padlock-helper.js'
+import { getUserId, sendPaymentToPadlock } from '../../services/storm/storm-padlock-service.js'
 import { COMPLETION_STATUS, RECURRING_PAYMENT } from '../../constants.js'
 import { ORDER_COMPLETE, PAYMENT_CANCELLED, PAYMENT_FAILED, FALLBACK_LICENCE, CONTROLLER } from '../../uri.js'
 import {
@@ -42,9 +43,13 @@ jest.mock('@defra-fish/connectors-lib', () => ({
   }
 }))
 jest.mock('../../processors/api-transaction.js')
-jest.mock('../../services/payment/govuk-pay-service.js')
 jest.mock('../../processors/payment.js')
 jest.mock('../../processors/storm-padlock-helper.js')
+jest.mock('../../services/payment/govuk-pay-service.js')
+jest.mock('../../services/storm/storm-padlock-service.js', () => ({
+  getUserId: jest.fn(async () => {}),
+  sendPaymentToPadlock: jest.fn(async () => {})
+}))
 
 describe('agreed-handler', () => {
   beforeEach(() => {
@@ -84,7 +89,8 @@ describe('agreed-handler', () => {
     transactionGet = jest.fn(async () => {}),
     transactionSet = jest.fn(async () => {}),
     statusGet = jest.fn(async () => {}),
-    statusSet = jest.fn(async () => {})
+    statusSet = jest.fn(async () => {}),
+    auth = {}
   } = {}) => ({
     cache: () => ({
       helpers: {
@@ -97,7 +103,8 @@ describe('agreed-handler', () => {
           set: statusSet
         }
       }
-    })
+    }),
+    auth
   })
 
   const getMockResponseToolkit = () => ({
@@ -365,17 +372,134 @@ describe('agreed-handler', () => {
           )
         })
 
-        it('redirects to payment page', async () => {
-          setUpTransactionMocks()
-          const request = getMockRequest({
-            transactionGet: transactionWithCost(),
-            statusGet: statusAgreedButNotPosted()
+        describe('when Storm Padlock is not active', () => {
+          beforeEach(() => {
+            useStormPadlock.mockReturnValueOnce(false).mockReturnValueOnce(false)
+            setUpTransactionMocks()
           })
-          const toolkit = getMockResponseToolkit()
 
-          await agreedHandler(request, toolkit)
+          it('redirects to GOV.UK Pay payment page', async () => {
+            const request = getMockRequest({
+              transactionGet: transactionWithCost(),
+              statusGet: statusAgreedButNotPosted()
+            })
+            const toolkit = getMockResponseToolkit()
 
-          expect(toolkit.redirect).toHaveBeenCalledWith('https://pay.gov.uk/payment')
+            await agreedHandler(request, toolkit)
+
+            expect(toolkit.redirect).toHaveBeenCalledWith('https://pay.gov.uk/payment')
+          })
+
+          it('does not try to request the Storm user ID', async () => {
+            const request = getMockRequest({
+              transactionGet: transactionWithCost(),
+              statusGet: statusAgreedButNotPosted()
+            })
+            const toolkit = getMockResponseToolkit()
+
+            await agreedHandler(request, toolkit)
+
+            expect(getUserId).not.toHaveBeenCalled()
+          })
+
+          it('does not try to initialise a payment in Storm Padlock', async () => {
+            const request = getMockRequest({
+              transactionGet: transactionWithCost(),
+              statusGet: statusAgreedButNotPosted()
+            })
+            const toolkit = getMockResponseToolkit()
+
+            await agreedHandler(request, toolkit)
+
+            expect(sendPaymentToPadlock).not.toHaveBeenCalled()
+          })
+        })
+
+        describe('when Storm Padlock is active', () => {
+          beforeEach(() => {
+            useStormPadlock.mockReturnValueOnce(true).mockReturnValueOnce(true)
+            setUpTransactionMocks({
+              _links: {
+                auth_url_post: {
+                  params: {
+                    one_time_token: Symbol('one_time_token')
+                  }
+                }
+              }
+            })
+          })
+
+          it('requests the Storm user ID with the correct credentials', async () => {
+            const expectedEmail = Symbol('email')
+            const request = getMockRequest({
+              transactionGet: transactionWithCost(),
+              statusGet: statusAgreedButNotPosted(),
+              auth: {
+                credentials: {
+                  email: expectedEmail
+                }
+              }
+            })
+            const toolkit = getMockResponseToolkit()
+
+            await agreedHandler(request, toolkit)
+
+            expect(getUserId).toHaveBeenCalledWith(expectedEmail)
+          })
+
+          it.each([{}, { foo: 'bar' }, { credentials: undefined }, { credentials: { notAnEmail: 123 } }])(
+            'throws an error if the request is missing auth credentials',
+            async auth => {
+              const request = getMockRequest({
+                transactionGet: transactionWithCost(),
+                statusGet: statusAgreedButNotPosted(),
+                auth
+              })
+              const toolkit = getMockResponseToolkit()
+
+              const error = Boom.badData('Cannot request Storm user ID when the request has no valid auth credentials')
+
+              await expect(agreedHandler(request, toolkit)).rejects.toThrow(error)
+            }
+          )
+
+          it('initialises a payment in Storm Padlock with the correct arguments', async () => {
+            const expectedUserId = Symbol('userId')
+            getUserId.mockResolvedValueOnce(expectedUserId)
+
+            const transaction = { cost: 100 }
+            const request = getMockRequest({
+              transactionGet: jest.fn(async () => transaction),
+              statusGet: statusAgreedButNotPosted(),
+              auth: {
+                credentials: {
+                  email: 'user@example.com'
+                }
+              }
+            })
+            const toolkit = getMockResponseToolkit()
+
+            await agreedHandler(request, toolkit)
+
+            expect(sendPaymentToPadlock).toHaveBeenCalledWith(expectedUserId, request, transaction)
+          })
+
+          it('does not try to redirect to GOV.UK Pay payment page', async () => {
+            const request = getMockRequest({
+              transactionGet: transactionWithCost(),
+              statusGet: statusAgreedButNotPosted(),
+              auth: {
+                credentials: {
+                  email: 'test@example.com'
+                }
+              }
+            })
+            const toolkit = getMockResponseToolkit()
+
+            await agreedHandler(request, toolkit)
+
+            expect(toolkit.redirect).not.toHaveBeenCalledWith('https://pay.gov.uk/payment')
+          })
         })
       })
 
