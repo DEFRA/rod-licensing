@@ -50,7 +50,7 @@ const buildPaymentBody = (userId, request, transaction) => {
 }
 
 const requestPadlockPayment = async (userId, request, transaction) => {
-  const token = await getBearerToken()
+  const { cookie, token } = await getBearerToken()
   const url = process.env.STORM_PADLOCK_API_INITIATE_PAYMENT_URL
   const paymentBody = buildPaymentBody(userId, request, transaction)
 
@@ -60,7 +60,8 @@ const requestPadlockPayment = async (userId, request, transaction) => {
       headers: {
         accept: 'application/problem+json',
         authorization: `Bearer ${token}`,
-        'content-type': 'application/json'
+        'content-type': 'application/json',
+        cookie
       },
       body: JSON.stringify(paymentBody),
       signal: AbortSignal.timeout(getTimeout())
@@ -72,7 +73,7 @@ const requestPadlockPayment = async (userId, request, transaction) => {
 }
 
 const requestUser = async email => {
-  const token = await getBearerToken()
+  const { cookie, token } = await getBearerToken()
   const url = `${process.env.STORM_PADLOCK_API_USER_URL}?username=${email}`
 
   try {
@@ -80,7 +81,8 @@ const requestUser = async email => {
       method: 'get',
       headers: {
         accept: 'application/json, application/problem+json',
-        authorization: `Bearer ${token}`
+        authorization: `Bearer ${token}`,
+        cookie
       },
       signal: AbortSignal.timeout(getTimeout())
     })
@@ -138,9 +140,9 @@ const retrieveAndCacheToken = async cache => {
 
 export const getBearerToken = async () => {
   const cache = new StormPadlockCache()
-  const token = (await cache.getCachedToken()) || (await retrieveAndCacheToken(cache))
+  const { cookie, token } = (await cache.getCachedToken()) || (await retrieveAndCacheToken(cache))
   await cache.disconnect()
-  return token
+  return { cookie, token }
 }
 
 export const getUserId = async email => {
