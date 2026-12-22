@@ -460,29 +460,30 @@ describe('storm-padlock-service', () => {
     it.each([
       [
         'https://www.example.com/',
+        'authToken1000',
         123,
         { cost: 10, id: 'abc-456', paymentId: 'def-789', oneTimeToken: 'foo', firstName: 'Salmon', lastName: 'Jones' },
         'Twenty-rod licence'
       ],
       [
         'https://payment.example.com/initiate',
+        'this-is-my-cached-auth-token',
         987654321,
         {
           cost: 45.5,
           id: 'this-is-my-transaction-id',
           paymentId: 'this-is-my-payment-id',
-          oneTimeToken: 'this-is-my-token',
+          oneTimeToken: 'this-is-my-one-time-token',
           firstName: 'Trout',
           lastName: 'Smith'
         },
         'Just one rod this time'
       ]
-    ])('sends expected fetch request', async (url, userId, transactionData, description) => {
+    ])('sends expected fetch request', async (url, authToken, userId, transactionData, description) => {
       process.env.STORM_PADLOCK_API_INITIATE_PAYMENT_URL = url
       const transaction = getMockTransaction(transactionData)
       licenceTypeAndLengthDisplay.mockReturnValueOnce(description)
-      const expectedToken = 'nice cached token'
-      mockCachedToken(expectedToken)
+      mockCachedToken(authToken)
       mockFetchSuccessResponse()
 
       const expectedBody = JSON.stringify({
@@ -525,7 +526,7 @@ describe('storm-padlock-service', () => {
         method: 'post',
         headers: {
           accept: 'application/problem+json',
-          authorization: `Bearer ${expectedToken}`,
+          authorization: `Bearer ${authToken}`,
           'content-type': 'application/json'
         },
         body: expectedBody,
