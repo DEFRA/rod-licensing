@@ -85,7 +85,7 @@ lerna publish --registry=https://registry.npmjs.org/ from-git --yes --pre-dist-t
 # This can only be done after publishing, as npm needs to resolve the new inter-package versions.
 sync_package_locks() {
   for dockerfile in packages/*/Dockerfile; do
-    (cd "$(dirname "${dockerfile}")" && npm install --package-lock-only --workspaces=false --ignore-scripts --no-audit --no-fund) || return 1
+    (cd "$(dirname "${dockerfile}")" && npm install --package-lock-only --workspaces=false --ignore-scripts --no-audit --no-fund --min-release-age=7 --min-release-age-exclude='@defra-fish/*') || return 1
   done
 }
 
