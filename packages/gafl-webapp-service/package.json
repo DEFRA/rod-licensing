@@ -79,7 +79,8 @@
   },
   "jest": {
     "setupFilesAfterEnv": [
-      "./gafl-jest-matchers.js"
+      "./gafl-jest-matchers.js",
+      "./src/__mocks__/global-mocks.js"
     ]
   }
 }
