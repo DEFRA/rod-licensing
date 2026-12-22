@@ -293,7 +293,7 @@ const requestUserIdFromStorm = async request => {
     throw Boom.badData('Cannot request Storm user ID when the request has no valid auth credentials')
   }
 
-  return await getUserId(email)
+  return getUserId(email)
 }
 
 const redirectToTakePayment = async (request, h, transaction) => {
