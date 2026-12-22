@@ -110,14 +110,17 @@ describe('storm-padlock-cache', () => {
     })
 
     describe('when the cache has data', () => {
-      const mockCacheGet = (overrides = {}) => {
+      const mockCacheGet = (overrides = {}, cookie = 'foo') => {
         createCache.mockImplementationOnce(() => {
           return {
             get: jest.fn(async () => ({
-              iv: 'a string',
-              encryptedToken: 'another longer string',
-              authTag: 'another string entirely',
-              ...overrides
+              encryptedData: {
+                iv: 'a string',
+                encryptedToken: 'another longer string',
+                authTag: 'another string entirely',
+                ...overrides
+              },
+              cookie
             }))
           }
         })
@@ -213,7 +216,7 @@ describe('storm-padlock-cache', () => {
         ['update output', 'final output'],
         ['another update output', 'another final output'],
         ['update value 3', '!']
-      ])('returns the decrypted token from the cache', async (updateValue, finalValue) => {
+      ])('returns the decrypted token and cookie from the cache', async (updateValue, finalValue) => {
         crypto.createDecipheriv.mockImplementationOnce(() => {
           return {
             final: jest.fn(() => finalValue),
@@ -222,11 +225,12 @@ describe('storm-padlock-cache', () => {
           }
         })
         const expectedCachedToken = `${updateValue}${finalValue}`
+        const cookie = Symbol('cookie')
 
-        mockCacheGet()
+        mockCacheGet({}, cookie)
         const cache = new StormPadlockCache()
 
-        expect(await cache.getCachedToken()).toBe(expectedCachedToken)
+        expect(await cache.getCachedToken()).toEqual({ cookie, token: expectedCachedToken })
       })
     })
 
@@ -249,7 +253,7 @@ describe('storm-padlock-cache', () => {
       const bufferSpy = jest.spyOn(Buffer, 'from')
       const cache = new StormPadlockCache()
 
-      await cache.setCachedToken('foo', 100)
+      await cache.setCachedToken('foo', 100, 'cookie')
 
       expect(bufferSpy).toHaveBeenCalledWith(process.env.STORM_PADLOCK_TOKEN_KEY, 'hex')
     })
@@ -258,7 +262,7 @@ describe('storm-padlock-cache', () => {
       const randomBytesSpy = jest.spyOn(crypto, 'randomBytes')
 
       const cache = new StormPadlockCache()
-      await cache.setCachedToken('foo', 100)
+      await cache.setCachedToken('foo', 100, 'cookie')
 
       expect(randomBytesSpy).toHaveBeenCalledWith(16)
     })
@@ -271,7 +275,7 @@ describe('storm-padlock-cache', () => {
 
         const cache = new StormPadlockCache()
 
-        await cache.setCachedToken('foo', 100)
+        await cache.setCachedToken('foo', 100, 'cookie')
 
         expect(createCipherivSpy).toHaveBeenCalledWith('aes-256-gcm', expect.any(Buffer), expectedIv)
       }
@@ -290,7 +294,7 @@ describe('storm-padlock-cache', () => {
       const expectedToken = Symbol('expectedToken')
       const cache = new StormPadlockCache()
 
-      await cache.setCachedToken(expectedToken, 100)
+      await cache.setCachedToken(expectedToken, 100, 'cookie')
 
       expect(cipherUpdateSpy).toHaveBeenCalledWith(expectedToken, 'utf8', 'hex')
     })
@@ -307,7 +311,7 @@ describe('storm-padlock-cache', () => {
 
       const cache = new StormPadlockCache()
 
-      await cache.setCachedToken('foo', 100)
+      await cache.setCachedToken('foo', 100, 'cookie')
 
       expect(cipherFinalSpy).toHaveBeenCalledWith('hex')
     })
@@ -324,7 +328,7 @@ describe('storm-padlock-cache', () => {
 
       const cache = new StormPadlockCache()
 
-      await cache.setCachedToken('foo', 100)
+      await cache.setCachedToken('foo', 100, 'cookie')
 
       expect(cipherGetAuthTagSpy).toHaveBeenCalled()
     })
@@ -355,9 +359,13 @@ describe('storm-padlock-cache', () => {
         authTag: authTagValue
       }
 
-      await cache.setCachedToken('foo', 100)
+      await cache.setCachedToken('foo', 100, 'cookie')
 
-      expect(cacheSetSpy).toHaveBeenCalledWith('storm_token', expectedEncryptedData, expect.any(Number))
+      expect(cacheSetSpy).toHaveBeenCalledWith(
+        'storm_token',
+        expect.objectContaining({ encryptedData: expectedEncryptedData, cookie: expect.any(String) }),
+        expect.any(Number)
+      )
     })
 
     it('calculates and caches the correct timeout', async () => {
@@ -370,9 +378,13 @@ describe('storm-padlock-cache', () => {
       })
       const cache = new StormPadlockCache()
 
-      await cache.setCachedToken('foo', timeoutFromApi)
+      await cache.setCachedToken('foo', timeoutFromApi, 'cookie')
 
-      expect(cacheSetSpy).toHaveBeenCalledWith('storm_token', expect.any(Object), expectedTimeout)
+      expect(cacheSetSpy).toHaveBeenCalledWith(
+        'storm_token',
+        expect.objectContaining({ encryptedData: expect.any(Object), cookie: expect.any(String) }),
+        expectedTimeout
+      )
     })
 
     it('does not reduce the timeout to a value below zero', async () => {
@@ -385,9 +397,31 @@ describe('storm-padlock-cache', () => {
       })
       const cache = new StormPadlockCache()
 
-      await cache.setCachedToken('foo', timeoutFromApi)
+      await cache.setCachedToken('foo', timeoutFromApi, 'cookie')
 
-      expect(cacheSetSpy).toHaveBeenCalledWith('storm_token', expect.any(Object), expectedTimeout)
+      expect(cacheSetSpy).toHaveBeenCalledWith(
+        'storm_token',
+        expect.objectContaining({ encryptedData: expect.any(Object), cookie: expect.any(String) }),
+        expectedTimeout
+      )
+    })
+
+    it('caches the cookie', async () => {
+      const expectedCookie = Symbol('cookie')
+
+      const cacheSetSpy = jest.fn()
+      createCache.mockImplementationOnce(() => {
+        return { set: cacheSetSpy }
+      })
+      const cache = new StormPadlockCache()
+
+      await cache.setCachedToken('foo', 100, expectedCookie)
+
+      expect(cacheSetSpy).toHaveBeenCalledWith(
+        'storm_token',
+        expect.objectContaining({ encryptedData: expect.any(Object), cookie: expectedCookie }),
+        expect.any(Number)
+      )
     })
   })
 

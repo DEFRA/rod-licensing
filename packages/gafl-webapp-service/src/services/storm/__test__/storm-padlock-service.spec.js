@@ -22,9 +22,12 @@ const { value: debug } = db.mock.results[db.mock.calls.findIndex(c => c[0] === '
 
 describe('storm-padlock-service', () => {
   describe('getBearerToken', () => {
-    const mockFetchSuccessResponse = (accessToken = 'foo', expiresIn = 1000) => {
+    const mockFetchSuccessResponse = ({ accessToken = 'foo', expiresIn = 1000, cookies = 'gateway_aff=bar' } = {}) => {
       globalThis.fetch = jest.fn().mockResolvedValueOnce({
         ok: true,
+        headers: {
+          getSetCookie: () => [...cookies]
+        },
         json: () => ({
           access_token: accessToken,
           expires_in: expiresIn
@@ -74,23 +77,24 @@ describe('storm-padlock-service', () => {
     })
 
     describe('when the token is already cached', () => {
-      const mockCachedToken = (token = 'foo') => {
+      const mockCachedToken = ({ cookie = 'cookie123', token = 'token456' } = {}) => {
         StormPadlockCache.mockImplementationOnce(() => {
           return {
-            getCachedToken: jest.fn(async () => token),
+            getCachedToken: jest.fn(async () => ({ cookie, token })),
             setCachedToken: jest.fn(async () => {}),
             disconnect: jest.fn(async () => {})
           }
         })
       }
 
-      it('returns the cached token', async () => {
+      it('returns the cached token and cookie', async () => {
+        const expectedCookie = Symbol('expectedCookie')
         const expectedToken = Symbol('expectedToken')
-        mockCachedToken(expectedToken)
+        mockCachedToken({ cookie: expectedCookie, token: expectedToken })
 
-        const token = await getBearerToken()
+        const tokenData = await getBearerToken()
 
-        expect(token).toBe(expectedToken)
+        expect(tokenData).toEqual({ cookie: expectedCookie, token: expectedToken })
       })
 
       it('does not call fetch', async () => {
@@ -165,32 +169,44 @@ describe('storm-padlock-service', () => {
         }
       )
 
-      it('updates the cache with the correct token value and token timeout', async () => {
-        const setCachedTokenSpy = jest.fn(async () => {})
-        StormPadlockCache.mockImplementationOnce(() => {
-          return {
-            getCachedToken: jest.fn(async () => {}),
-            setCachedToken: setCachedTokenSpy,
-            disconnect: jest.fn(async () => {})
-          }
-        })
+      it.each([
+        [Symbol('expectedCookie'), ['something else', 'another something else']],
+        [Symbol('anotherCookie'), ['nope']],
+        [Symbol('put that cookie down!'), []]
+      ])(
+        'updates the cache with the correct token value, token timeout and gateway affinity cookie',
+        async (expectedCookie, additionalCookies) => {
+          const setCachedTokenSpy = jest.fn(async () => {})
+          StormPadlockCache.mockImplementationOnce(() => {
+            return {
+              getCachedToken: jest.fn(async () => {}),
+              setCachedToken: setCachedTokenSpy,
+              disconnect: jest.fn(async () => {})
+            }
+          })
 
+          const expectedToken = Symbol('expectedToken')
+          const expectedTimeout = Symbol('expectedTimeout')
+          mockFetchSuccessResponse({
+            accessToken: expectedToken,
+            expiresIn: expectedTimeout,
+            cookies: [expectedCookie, ...additionalCookies]
+          })
+
+          await getBearerToken()
+
+          expect(setCachedTokenSpy).toHaveBeenCalledWith(expectedToken, expectedTimeout, expectedCookie)
+        }
+      )
+
+      it('returns the token and cookie', async () => {
         const expectedToken = Symbol('expectedToken')
-        const expectedTimeout = Symbol('expectedTimeout')
-        mockFetchSuccessResponse(expectedToken, expectedTimeout)
+        const expectedCookie = Symbol('expectedCookie')
+        mockFetchSuccessResponse({ accessToken: expectedToken, cookies: [expectedCookie] })
 
-        await getBearerToken()
+        const tokenData = await getBearerToken()
 
-        expect(setCachedTokenSpy).toHaveBeenCalledWith(expectedToken, expectedTimeout)
-      })
-
-      it('returns the token', async () => {
-        const expectedToken = Symbol('expectedToken')
-        mockFetchSuccessResponse(expectedToken)
-
-        const token = await getBearerToken()
-
-        expect(token).toBe(expectedToken)
+        expect(tokenData).toEqual({ token: expectedToken, cookie: expectedCookie })
       })
 
       it('disconnects from the cache', async () => {
@@ -281,10 +297,10 @@ describe('storm-padlock-service', () => {
   })
 
   describe('getStormUser', () => {
-    const mockCachedToken = (token = 'foo') => {
+    const mockCachedToken = ({ cookie = 'cookie123', token = 'token456' } = {}) => {
       StormPadlockCache.mockImplementationOnce(() => {
         return {
-          getCachedToken: jest.fn(async () => token),
+          getCachedToken: jest.fn(async () => ({ cookie, token })),
           disconnect: jest.fn(async () => {})
         }
       })
@@ -319,12 +335,12 @@ describe('storm-padlock-service', () => {
     })
 
     it.each([
-      ['user@example.com', 'nice-cached-token', 'https://www.example.com/api'],
-      ['AnotherUser@example.com', 'another-token', 'https://test.example.com/users'],
-      ['user.the.3rd@example.com', 'token999999', 'https://example.com/userApi']
-    ])('sends expected fetch request', async (email, token, url) => {
+      ['user@example.com', 'nice_cached_cookie', 'nice-cached-token', 'https://www.example.com/api'],
+      ['AnotherUser@example.com', 'ANOTHER COOKIE', 'another-token', 'https://test.example.com/users'],
+      ['user.the.3rd@example.com', 'cookie1111', 'token999999', 'https://example.com/userApi']
+    ])('sends expected fetch request', async (email, cookie, token, url) => {
       process.env.STORM_PADLOCK_API_USER_URL = url
-      mockCachedToken(token)
+      mockCachedToken({ cookie, token })
       mockFetchSuccessResponse()
 
       const timeoutSpy = jest.spyOn(AbortSignal, 'timeout').mockImplementationOnce(() => {})
@@ -336,7 +352,8 @@ describe('storm-padlock-service', () => {
         method: 'get',
         headers: {
           accept: 'application/json, application/problem+json',
-          authorization: `Bearer ${token}`
+          authorization: `Bearer ${token}`,
+          cookie
         },
         signal: expect(timeoutSpy).toHaveBeenCalledWith(10000)
       })
@@ -393,10 +410,10 @@ describe('storm-padlock-service', () => {
   })
 
   describe('sendPaymentToPadlock', () => {
-    const mockCachedToken = (token = 'foo') => {
+    const mockCachedToken = ({ cookie = 'cookie123', token = 'token456' } = {}) => {
       StormPadlockCache.mockImplementationOnce(() => {
         return {
-          getCachedToken: jest.fn(async () => token),
+          getCachedToken: jest.fn(async () => ({ cookie, token })),
           disconnect: jest.fn(async () => {})
         }
       })
@@ -460,6 +477,7 @@ describe('storm-padlock-service', () => {
     it.each([
       [
         'https://www.example.com/',
+        'cookie=very_nice_cookie',
         'authToken1000',
         123,
         { cost: 10, id: 'abc-456', paymentId: 'def-789', oneTimeToken: 'foo', firstName: 'Salmon', lastName: 'Jones' },
@@ -467,6 +485,7 @@ describe('storm-padlock-service', () => {
       ],
       [
         'https://payment.example.com/initiate',
+        'this-is-my-cached-cookie',
         'this-is-my-cached-auth-token',
         987654321,
         {
@@ -479,11 +498,11 @@ describe('storm-padlock-service', () => {
         },
         'Just one rod this time'
       ]
-    ])('sends expected fetch request', async (url, authToken, userId, transactionData, description) => {
+    ])('sends expected fetch request', async (url, cookie, token, userId, transactionData, description) => {
       process.env.STORM_PADLOCK_API_INITIATE_PAYMENT_URL = url
       const transaction = getMockTransaction(transactionData)
       licenceTypeAndLengthDisplay.mockReturnValueOnce(description)
-      mockCachedToken(authToken)
+      mockCachedToken({ cookie, token })
       mockFetchSuccessResponse()
 
       const expectedBody = JSON.stringify({
@@ -526,8 +545,9 @@ describe('storm-padlock-service', () => {
         method: 'post',
         headers: {
           accept: 'application/problem+json',
-          authorization: `Bearer ${authToken}`,
-          'content-type': 'application/json'
+          authorization: `Bearer ${token}`,
+          'content-type': 'application/json',
+          cookie
         },
         body: expectedBody,
         signal: expect(timeoutSpy).toHaveBeenCalledWith(10000)
