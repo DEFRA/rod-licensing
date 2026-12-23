@@ -89,7 +89,6 @@ sync_package_locks() {
   done
 }
 
-# npm can take several minutes to make newly published versions installable, so allow up to 20 minutes
 echo "Syncing package-lock files with the published versions"
 LOCKS_SYNCED=false
 MAX_ATTEMPTS=40
