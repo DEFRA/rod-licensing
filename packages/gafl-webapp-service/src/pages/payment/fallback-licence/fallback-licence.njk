@@ -12,10 +12,13 @@
 
         {{ govukPanel({
             titleHtml: titleHtml,
-            html: '<strong>' + data.paymentAmount + '</strong><br><br>' +
-            mssgs.fallback_page_name + ': ' + (data.customerName | escape) + '<br>' +
-            mssgs.fallback_page_licence_valid_from_1 + (data.licenceStartDate | escape) + '<br>' +
-            mssgs.fallback_page_licence_valid_until_1 + (data.licenceExpiryDate | escape)
+            html: '<strong>' + data.paymentAmount + '</strong><br /><br />' +
+            mssgs.fallback_page_name + ':<br /><strong>' +
+            (data.customerName | escape) + '</strong><br /><br />' +
+            mssgs.fallback_page_licence_valid_from_1 + '<br /><strong>' +
+            (data.licenceStartDate | escape) + '</strong><br /><br />' +
+            mssgs.fallback_page_licence_valid_until_1 + '<br /><strong>' +
+            (data.licenceExpiryDate | escape) + '</strong>'
         }) }}
 
         <h2 class="govuk-heading-m">

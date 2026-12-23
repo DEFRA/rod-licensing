@@ -41,25 +41,25 @@ describe('The fallback licence confirmation template', () => {
   it('renders the licence start date in the confirmation panel', async () => {
     const html = await renderFallbackLicence()
 
-    expect(html).toContain(`${en.fallback_page_licence_valid_from_1}9:00am on 17 December 2026`)
+    expect(html).toContain(`${en.fallback_page_licence_valid_from_1}<br /><strong>9:00am on 17 December 2026</strong>`)
   })
 
   it('renders the licence expiry date in the confirmation panel', async () => {
     const html = await renderFallbackLicence()
 
-    expect(html).toContain(`${en.fallback_page_licence_valid_until_1}11:59pm on 16 December 2027`)
+    expect(html).toContain(`${en.fallback_page_licence_valid_until_1}<br /><strong>11:59pm on 16 December 2027</strong>`)
   })
 
   it('renders the Welsh licence start date in the confirmation panel', async () => {
     const html = await renderFallbackLicence({}, cy)
 
-    expect(html).toContain(`${cy.fallback_page_licence_valid_from_1}9:00am on 17 December 2026`)
+    expect(html).toContain(`${cy.fallback_page_licence_valid_from_1}<br /><strong>9:00am on 17 December 2026</strong>`)
   })
 
   it('renders the Welsh licence expiry date in the confirmation panel', async () => {
     const html = await renderFallbackLicence({}, cy)
 
-    expect(html).toContain(`${cy.fallback_page_licence_valid_until_1}11:59pm on 16 December 2027`)
+    expect(html).toContain(`${cy.fallback_page_licence_valid_until_1}<br /><strong>11:59pm on 16 December 2027</strong>`)
   })
 
   it.each([
