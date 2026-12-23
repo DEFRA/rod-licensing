@@ -89,16 +89,18 @@ sync_package_locks() {
   done
 }
 
+# npm can take several minutes to make newly published versions installable, so allow up to 20 minutes
 echo "Syncing package-lock files with the published versions"
 LOCKS_SYNCED=false
-for attempt in 1 2 3 4 5; do
+MAX_ATTEMPTS=40
+for attempt in $(seq 1 "${MAX_ATTEMPTS}"); do
   npm cache clean --force > /dev/null 2>&1 || true
   if sync_package_locks; then
     LOCKS_SYNCED=true
     break
   fi
-  if [ "${attempt}" -lt 5 ]; then
-    echo "package-lock file sync failed (attempt ${attempt} of 5). Retrying in 30 seconds."
+  if [ "${attempt}" -lt "${MAX_ATTEMPTS}" ]; then
+    echo "package-lock file sync failed (attempt ${attempt} of ${MAX_ATTEMPTS}). Retrying in 30 seconds."
     sleep 30
   fi
 done
