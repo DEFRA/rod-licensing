@@ -73,21 +73,60 @@ echo "Generating changelog updates for all changes between ${PREVIOUS_VERSION} a
 lerna-changelog --from "${PREVIOUS_VERSION}" --to "${NEW_VERSION}" | cat - CHANGELOG.md > CHANGELOG.new && mv CHANGELOG.new CHANGELOG.md
 git commit -a --amend --no-edit --no-verify
 
+# Tag locally only, as the tag must not be pushed until the package-lock files have been synced (see below)
+git tag "${NEW_VERSION}" -m "${NEW_VERSION}" -f
+
+# Publish packages to npm
+echo "Publishing latest packages to npm"
+lerna publish --registry=https://registry.npmjs.org/ from-git --yes --pre-dist-tag rc --no-verify-access
+
+# The Dockerfiles use `npm ci`, so each package's lockfile must reference the versions just published,
+# and Jenkins builds the release tag, so the tag must include the updated lockfiles.
+# This can only be done after publishing, as npm needs to resolve the new inter-package versions.
+sync_package_locks() {
+  for dockerfile in packages/*/Dockerfile; do
+    (cd "$(dirname "${dockerfile}")" && npm install --package-lock-only --workspaces=false --ignore-scripts --no-audit --no-fund --min-release-age=7 --min-release-age-exclude='@defra-fish/*') || return 1
+  done
+}
+
+echo "Syncing package-lock files with the published versions"
+LOCKS_SYNCED=false
+for attempt in 1 2 3 4 5; do
+  npm cache clean --force > /dev/null 2>&1 || true
+  if sync_package_locks; then
+    LOCKS_SYNCED=true
+    break
+  fi
+  if [ "${attempt}" -lt 5 ]; then
+    echo "package-lock file sync failed (attempt ${attempt} of 5). Retrying in 30 seconds."
+    sleep 30
+  fi
+done
+
+if [ "${LOCKS_SYNCED}" == "true" ]; then
+  if [[ -n "$(git status --porcelain -- 'packages/*/package-lock.json')" ]]; then
+    git add packages/*/package-lock.json
+    git commit --amend --no-edit --no-verify
+    git tag "${NEW_VERSION}" -m "${NEW_VERSION}" -f
+  fi
+else
+  echo "ERROR: Unable to sync package-lock files. Pushing the release anyway so git matches npm, but Docker builds of ${NEW_VERSION} will fail until the package-lock files are updated."
+fi
+
 # Push new tag, updated changelog and package metadata to the remote
 echo "Pushing new release to the remote"
 git push origin "${BRANCH}:${BRANCH}" --no-verify
 
 echo "Pushing new release tag to the remote"
-git tag "${NEW_VERSION}" -m "${NEW_VERSION}" -f
 git push origin "${NEW_VERSION}"
-
-# Publish packages to npm
-echo "Publishing latest packages to npm"
-lerna publish --registry=https://registry.npmjs.org/ from-git --yes --pre-dist-tag rc --no-verify-access
 
 # If we've pushed a new release into master and it is not a hotfix/patch, then merge the changes back to develop
 if [ "${BRANCH}" == "master" ] && [ "${RELEASE_TYPE}" != "patch" ]; then
   git checkout develop
   git merge -X theirs master
   git push origin develop:develop --no-verify
+fi
+
+if [ "${LOCKS_SYNCED}" != "true" ]; then
+  exit 1
 fi
