@@ -3,7 +3,7 @@
 {% from "panel/macro.njk" import govukPanel %}
 
 {% set title = mssgs.fallback_page_payment_complete %}
-{% set titleHtml = title %}
+{% set titleHtml = title + ':' %}
 {% block pageTitle %}{{ title }}{{ mssgs.header_service_name_title }}{{ mssgs.gov_uk }}{% endblock %}
 
 {% block content %}

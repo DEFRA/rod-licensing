@@ -546,6 +546,12 @@ describe('agreed-handler', () => {
       it('redirects to the fallback licence page for a recoverable finalisation error', async () => {
         const { request, h } = getTestContext()
 
+        prepareApiFinalisationPayload.mockResolvedValueOnce({
+          payment: {
+            timestamp: '2026-12-23T18:00:00.000Z'
+          }
+        })
+
         salesApi.finaliseTransaction.mockRejectedValueOnce(
           Object.assign(new Error('Sales API finalisation error'), {
             status: 500,
@@ -560,6 +566,44 @@ describe('agreed-handler', () => {
         await agreedHandler(request, h)
 
         expect(h.redirectWithLanguageCode).toHaveBeenCalledWith(FALLBACK_LICENCE.uri)
+      })
+
+      it('preserves the finalisation timestamp when a fallback licence error occurs', async () => {
+        const transactionSet = jest.fn()
+        const request = getMockRequest({
+          transactionGet: transactionWithoutCost(),
+          transactionSet,
+          statusGet: jest.fn(async () => ({
+            [COMPLETION_STATUS.agreed]: true,
+            [COMPLETION_STATUS.posted]: true,
+            [COMPLETION_STATUS.finalised]: false
+          }))
+        })
+
+        const timestamp = '2026-12-23T18:00:00.000Z'
+
+        prepareApiFinalisationPayload.mockResolvedValueOnce({
+          payment: { timestamp }
+        })
+
+        salesApi.finaliseTransaction.mockRejectedValueOnce(
+          Object.assign(new Error('Sales API finalisation error'), {
+            status: 500,
+            body: {
+              data: {
+                errorCode: TRANSACTION_FINALISATION_ERROR_CODES.FALLBACK_LICENCE
+              }
+            }
+          })
+        )
+
+        await agreedHandler(request, getMockResponseToolkit())
+
+        expect(transactionSet).toHaveBeenCalledWith(
+          expect.objectContaining({
+            finalisationTimestamp: timestamp
+          })
+        )
       })
 
       it.each([

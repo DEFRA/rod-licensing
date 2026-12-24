@@ -1,6 +1,7 @@
 import { getData } from '../route.js'
 import { NEW_TRANSACTION } from '../../../../uri.js'
 import { displayStartTime, displayEndTime } from '../../../../processors/date-and-time-display.js'
+import { licenceToStart } from '../../../licence-details/licence-to-start/update-transaction.js'
 import { displayPrice } from '../../../../processors/price-display.js'
 import { isRecurringPayment } from '../../../../processors/recurring-pay-helper.js'
 import { addLanguageCodeToUri } from '../../../../processors/uri-helper.js'
@@ -10,7 +11,15 @@ jest.mock('../../../../processors/date-and-time-display.js')
 jest.mock('../../../../processors/recurring-pay-helper.js')
 jest.mock('../../../../processors/uri-helper.js')
 
-const getSamplePermission = ({ firstName = 'Happy', lastName = 'Angler', postalFulfilment = false } = {}) => ({
+const getSamplePermission = ({
+  firstName = 'Happy',
+  lastName = 'Angler',
+  postalFulfilment = false,
+  startDate,
+  licenceToStart: startSelection
+} = {}) => ({
+  startDate,
+  licenceToStart: startSelection,
   licensee: {
     firstName,
     lastName,
@@ -18,8 +27,9 @@ const getSamplePermission = ({ firstName = 'Happy', lastName = 'Angler', postalF
   }
 })
 
-const getSampleTransaction = ({ cost = 25 } = {}) => ({
-  cost
+const getSampleTransaction = ({ cost = 25, finalisationTimestamp } = {}) => ({
+  cost,
+  finalisationTimestamp
 })
 
 const getSampleRequest = ({ permission = getSamplePermission(), transaction = getSampleTransaction() } = {}) => ({
@@ -68,6 +78,25 @@ describe('The fallback licence page handler', () => {
     expect(result.paymentAmount).toBe('£25')
   })
 
+  it('preserves an existing licence start date instead of recalculating it', async () => {
+    const startDate = '2026-12-24T09:00:00.000Z'
+
+    const permission = getSamplePermission({
+      startDate,
+      licenceToStart: licenceToStart.AFTER_PAYMENT
+    })
+
+    const transaction = getSampleTransaction({
+      finalisationTimestamp: '2026-12-23T18:00:00.000Z'
+    })
+
+    const request = getSampleRequest({ permission, transaction })
+
+    await getData(request)
+
+    expect(displayStartTime).toHaveBeenCalledWith(request, expect.objectContaining({ startDate }))
+  })
+
   it('returns the full name of the licence holder', async () => {
     const request = getSampleRequest({
       permission: getSamplePermission({
@@ -79,6 +108,72 @@ describe('The fallback licence page handler', () => {
     const result = await getData(request)
 
     expect(result.customerName).toBe('Jane Smith')
+  })
+
+  it('preserves the selected start date for advance-purchase licences', async () => {
+    const permission = getSamplePermission({
+      licenceToStart: licenceToStart.ANOTHER_DATE
+    })
+
+    const transaction = getSampleTransaction({
+      finalisationTimestamp: '2026-12-23T18:00:00.000Z'
+    })
+
+    const request = getSampleRequest({ permission, transaction })
+
+    await getData(request)
+
+    expect(displayStartTime).toHaveBeenCalledWith(
+      request,
+      expect.objectContaining({
+        startDate: undefined,
+        licenceToStart: licenceToStart.ANOTHER_DATE
+      })
+    )
+  })
+
+  it('calculates the licence start date 30 minutes after finalisation for after-payment licences', async () => {
+    const permission = getSamplePermission({
+      licenceToStart: licenceToStart.AFTER_PAYMENT
+    })
+
+    const transaction = getSampleTransaction({
+      finalisationTimestamp: '2026-12-23T18:00:00.000Z'
+    })
+
+    const request = getSampleRequest({ permission, transaction })
+
+    await getData(request)
+
+    expect(displayStartTime).toHaveBeenCalledWith(
+      request,
+      expect.objectContaining({
+        startDate: '2026-12-23T18:30:00.000Z'
+      })
+    )
+  })
+
+  it('uses the same licence start date when the fallback page is requested again', async () => {
+    const permission = getSamplePermission({
+      licenceToStart: licenceToStart.AFTER_PAYMENT
+    })
+
+    const transaction = getSampleTransaction({
+      finalisationTimestamp: '2026-12-23T18:00:00.000Z'
+    })
+
+    const request = getSampleRequest({ permission, transaction })
+
+    await getData(request)
+    await getData(request)
+
+    expect(displayStartTime).toHaveBeenNthCalledWith(
+      2,
+      request,
+      expect.objectContaining({
+        startDate: '2026-12-23T18:30:00.000Z'
+      })
+    )
   })
 
   it('formats the licence start date using displayStartTime', async () => {
