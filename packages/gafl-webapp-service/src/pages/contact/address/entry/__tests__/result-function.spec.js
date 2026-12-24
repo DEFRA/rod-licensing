@@ -5,14 +5,17 @@ import { isPhysical } from '../../../../../processors/licence-type-display.js'
 jest.mock('../../../../../processors/licence-type-display.js')
 
 describe('contact > address > entry > result-function', () => {
-  const getMockRequest = (statusPermission = {}) => ({
+  const getMockRequest = ({ statusPermission = {}, transactionPermission = { licenceLength: '12M' }, permissions = {} } = {}) => ({
     cache: () => ({
       helpers: {
         status: {
           getCurrentPermission: () => statusPermission
         },
         transaction: {
-          getCurrentPermission: () => {}
+          getCurrentPermission: () => transactionPermission
+        },
+        existingPermissions: {
+          get: () => permissions
         }
       }
     })
@@ -21,8 +24,23 @@ describe('contact > address > entry > result-function', () => {
   describe('default', () => {
     beforeEach(jest.clearAllMocks)
 
+    it.each([
+      ['12M licence, no existing permissions', '12M', [], ShowDigitalLicencePages.NO],
+      ['12M licence, existing permission', '12M', [1], ShowDigitalLicencePages.INTERRUPT],
+      ['non-12M licence, existing permission', '8D', [1], ShowDigitalLicencePages.NO]
+    ])('should return the correct result for: %s', async (title, licenceLength, permissions, expected) => {
+      const request = getMockRequest({
+        permissions: { permissions },
+        transactionPermission: { licenceLength }
+      })
+      const result = await resultFunction(request)
+      expect(result).toBe(expected)
+    })
+
     it('should return CommonResults.SUMMARY if fromSummary is set to CONTACT_SUMMARY_SEEN', async () => {
-      const request = getMockRequest({ fromSummary: CONTACT_SUMMARY_SEEN })
+      const request = getMockRequest({
+        statusPermission: { fromSummary: CONTACT_SUMMARY_SEEN }
+      })
       const result = await resultFunction(request)
       expect(result).toBe(CommonResults.SUMMARY)
     })

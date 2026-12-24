@@ -1,6 +1,6 @@
 import {
   ADDRESS_SELECT,
-  HAS_LICENCE,
+  LICENCE_FULFILMENT,
   CONTACT,
   ADDRESS_LOOKUP,
   TEST_TRANSACTION,
@@ -107,7 +107,7 @@ describe('The address select page', () => {
       isPhysical.mockReturnValueOnce(true)
       const response = await injectWithCookies('POST', ADDRESS_SELECT.uri, { address: '5' })
       expect(response.statusCode).toBe(302)
-      expect(response.headers.location).toHaveValidPathFor(HAS_LICENCE.uri)
+      expect(response.headers.location).toHaveValidPathFor(LICENCE_FULFILMENT.uri)
     })
 
     it('redirects to the summary page if the summary page is seen', async () => {

@@ -17,10 +17,15 @@ const VALID_PAYLOAD = {
   'date-of-birth-day': '1'
 }
 
-const transactionHelperMock = {
+const transactionMock = {
   get: jest.fn(),
   getCurrentPermission: jest.fn(() => ({ licensee: {} })),
   setCurrentPermission: jest.fn()
+}
+
+const statusMock = {
+  getCurrentPermission: () => jest.fn(),
+  get: jest.fn()
 }
 
 describe('updateTransaction', () => {
@@ -38,7 +43,7 @@ describe('updateTransaction', () => {
     })
 
     it('gets the current permission', async () => {
-      expect(transactionHelperMock.getCurrentPermission).toBeCalled()
+      expect(transactionMock.getCurrentPermission).toBeCalled()
     })
 
     it('calls the age concession helper', async () => {
@@ -50,7 +55,7 @@ describe('updateTransaction', () => {
     })
 
     it('sets the birth date on the current permission', async () => {
-      const [[permission]] = transactionHelperMock.setCurrentPermission.mock.calls
+      const [[permission]] = transactionMock.setCurrentPermission.mock.calls
       expect(permission.licensee.birthDate).toBe('1985-01-01')
     })
   })
@@ -71,10 +76,8 @@ const createRequestMock = payload => ({
         })),
         getCurrentPermission: jest.fn(() => ({ payload: payload || { test: 'payload' } }))
       },
-      status: {
-        get: jest.fn()
-      },
-      transaction: transactionHelperMock
+      status: statusMock,
+      transaction: transactionMock
     }
   }))
 })
