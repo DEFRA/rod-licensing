@@ -6,6 +6,7 @@ import {
   LICENCE_FOR,
   LICENCE_TYPE,
   ORDER_COMPLETE,
+  FALLBACK_LICENCE,
   LICENCE_DETAILS,
   PAYMENT_CANCELLED,
   PAYMENT_FAILED,
@@ -129,8 +130,8 @@ describe('The user', () => {
 
 describe('takeover by agreed handler once agreed flag is set', () => {
   const sessionCookieName = 'garibaldi'
-  const getMockRequest = () => ({
-    path: 'crazy-paving',
+  const getMockRequest = (path = 'crazy-paving') => ({
+    path,
     state: {
       [sessionCookieName]: {
         id: 'a disappointing currant embedded biscuit'
@@ -142,12 +143,16 @@ describe('takeover by agreed handler once agreed flag is set', () => {
           get: async () => ({
             agreed: true
           })
+        },
+        transaction: {
+          hasPermission: async () => true
         }
       }
     })
   })
   const getMockToolkit = (takeover = () => {}) => ({
     state: () => {},
+    continue: Symbol('continue'),
     redirectWithLanguageCode: jest.fn(() => ({
       takeover
     }))
@@ -161,6 +166,14 @@ describe('takeover by agreed handler once agreed flag is set', () => {
     const toolkit = getMockToolkit()
     await initialisedSessionManager(request, toolkit)
     expect(toolkit.redirectWithLanguageCode).toHaveBeenCalledWith(AGREED.uri)
+  })
+
+  it('allows access to the fallback licence page when the transaction is agreed', async () => {
+    const request = getMockRequest(FALLBACK_LICENCE.uri)
+    const toolkit = getMockToolkit()
+
+    const response = await initialisedSessionManager(request, toolkit)
+    expect(response).toBe(toolkit.continue)
   })
 
   it('returns a takeover response after redirect', async () => {

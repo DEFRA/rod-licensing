@@ -224,10 +224,27 @@ const processPayment = async (request, transaction, status) => {
   return next
 }
 
+const HTTP_INTERNAL_SERVER_ERROR = 500
+
 const finaliseTransaction = async (request, transaction, status) => {
   const apiFinalisationPayload = await prepareApiFinalisationPayload(request)
   debug('Patch transaction finalisation : %s', JSON.stringify(apiFinalisationPayload, null, 4))
-  const response = await salesApi.finaliseTransaction(transaction.id, apiFinalisationPayload)
+
+  let response
+
+  try {
+    response = await salesApi.finaliseTransaction(transaction.id, apiFinalisationPayload)
+  } catch (error) {
+    const isFallbackLicenceError =
+      error.status === HTTP_INTERNAL_SERVER_ERROR && error.body?.data?.errorCode === TRANSACTION_FINALISATION_ERROR_CODES.FALLBACK_LICENCE
+
+    if (isFallbackLicenceError) {
+      transaction.finalisationTimestamp = apiFinalisationPayload.payment.timestamp
+      await request.cache().helpers.transaction.set(transaction)
+    }
+
+    throw error
+  }
 
   /*
    * Write the licence number and end dates into the cache
@@ -252,8 +269,6 @@ const finaliseTransaction = async (request, transaction, status) => {
     await salesApi.updatePaymentJournal(transaction.id, { paymentStatus: PAYMENT_JOURNAL_STATUS_CODES.Completed })
   }
 }
-
-const HTTP_INTERNAL_SERVER_ERROR = 500
 
 const finaliseTransactionAndGetNextPage = async (request, transaction, status) => {
   try {
