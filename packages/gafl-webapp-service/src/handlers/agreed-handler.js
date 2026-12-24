@@ -24,6 +24,7 @@ import {
   TRANSACTION_FINALISATION_ERROR_CODES
 } from '@defra-fish/business-rules-lib'
 import { v4 as uuidv4 } from 'uuid'
+import { getUserId, sendPaymentToPadlock } from '../services/storm/storm-padlock-service.js'
 const debug = db('webapp:agreed-handler')
 
 /**
@@ -285,6 +286,27 @@ const postTransaction = async (request, transaction, status) => {
   }
 }
 
+const requestUserIdFromStorm = async request => {
+  const email = request?.auth?.credentials?.email
+
+  if (!email) {
+    throw Boom.badData('Cannot request Storm user ID when the request has no valid auth credentials')
+  }
+
+  return getUserId(email)
+}
+
+const redirectToTakePayment = async (request, h, transaction) => {
+  if (useStormPadlock()) {
+    const userId = await requestUserIdFromStorm(request)
+    await sendPaymentToPadlock(userId, request, transaction)
+    // Redirect will be added in IWTF-5352
+    return h.redirect('/todo')
+  } else {
+    return h.redirect(transaction.payment.href)
+  }
+}
+
 /**
  * Agreed route handler
  * @param request
@@ -319,7 +341,7 @@ export default async (request, h) => {
     // Send the transaction to the GOV.UK payment API and process the response
     if (!status[COMPLETION_STATUS.paymentCreated]) {
       await createPayment(request, transaction, status)
-      return h.redirect(transaction.payment.href)
+      return redirectToTakePayment(request, h, transaction)
     }
 
     // Note: At this point payment completed status is never set

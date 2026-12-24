@@ -1,9 +1,9 @@
-import { StormPadlockCache } from '../storm-padlock-cache.js'
 import { createCache } from 'cache-manager'
 import crypto from 'node:crypto'
 import Keyv from 'keyv'
 import KeyvRedis from '@keyv/redis'
 import { REDIS_PORT_DEFAULT } from '../../../constants.js'
+const { StormPadlockCache } = jest.requireActual('../storm-padlock-cache.js')
 
 jest.mock('cache-manager', () => ({
   createCache: jest.fn(() => ({

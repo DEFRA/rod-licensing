@@ -106,7 +106,8 @@
       "<rootDir>/packages/*"
     ],
     "setupFilesAfterEnv": [
-      "./packages/gafl-webapp-service/gafl-jest-matchers.js"
+      "./packages/gafl-webapp-service/gafl-jest-matchers.js",
+      "./packages/gafl-webapp-service/src/__mocks__/global-mocks.js"
     ],
     "testEnvironment": "node",
     "testRunner": "jest-circus/runner",
