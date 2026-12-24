@@ -1,6 +1,7 @@
 import { getData } from '../route.js'
 import { NEW_TRANSACTION } from '../../../../uri.js'
-import { displayStartTime, displayEndTime } from '../../../../processors/date-and-time-display.js'
+import { displayStartTime, displayEndTime, advancePurchaseDateMoment } from '../../../../processors/date-and-time-display.js'
+import { calculateFallbackEndDate } from '../../../../processors/fallback-licence-dates.js'
 import { licenceToStart } from '../../../licence-details/licence-to-start/update-transaction.js'
 import { displayPrice } from '../../../../processors/price-display.js'
 import { isRecurringPayment } from '../../../../processors/recurring-pay-helper.js'
@@ -10,6 +11,7 @@ jest.mock('../../../../processors/price-display.js')
 jest.mock('../../../../processors/date-and-time-display.js')
 jest.mock('../../../../processors/recurring-pay-helper.js')
 jest.mock('../../../../processors/uri-helper.js')
+jest.mock('../../../../processors/fallback-licence-dates.js')
 
 const getSamplePermission = ({
   firstName = 'Happy',
@@ -52,6 +54,12 @@ const getSampleRequest = ({ permission = getSamplePermission(), transaction = ge
 describe('The fallback licence page handler', () => {
   beforeEach(() => {
     jest.resetAllMocks()
+
+    advancePurchaseDateMoment.mockReturnValue({
+      toISOString: () => '2026-12-27T00:00:00.000Z'
+    })
+
+    calculateFallbackEndDate.mockReturnValue('2027-12-26T23:59:59.999Z')
 
     displayPrice.mockReturnValue('£25')
     displayStartTime.mockReturnValue('9:00am on 17 December 2026')
@@ -185,13 +193,50 @@ describe('The fallback licence page handler', () => {
     expect(displayStartTime).toHaveBeenCalledWith(request, permission)
   })
 
+  it('calculates the expiry date from the after-payment licence start date', async () => {
+    const permission = getSamplePermission({
+      licenceToStart: licenceToStart.AFTER_PAYMENT
+    })
+
+    const transaction = getSampleTransaction({
+      finalisationTimestamp: '2026-12-23T18:00:00.000Z'
+    })
+
+    const request = getSampleRequest({ permission, transaction })
+
+    await getData(request)
+
+    expect(calculateFallbackEndDate).toHaveBeenCalledWith(permission, '2026-12-23T18:30:00.000Z')
+  })
+
+  it('calculates the expiry date from the selected advance-purchase start date', async () => {
+    const permission = getSamplePermission({
+      licenceToStart: licenceToStart.ANOTHER_DATE
+    })
+
+    const transaction = getSampleTransaction({
+      finalisationTimestamp: '2026-12-23T18:00:00.000Z'
+    })
+
+    const request = getSampleRequest({ permission, transaction })
+
+    await getData(request)
+
+    expect(calculateFallbackEndDate).toHaveBeenCalledWith(permission, '2026-12-27T00:00:00.000Z')
+  })
+
   it('formats the licence expiry date using displayEndTime', async () => {
     const permission = getSamplePermission()
     const request = getSampleRequest({ permission })
 
     await getData(request)
 
-    expect(displayEndTime).toHaveBeenCalledWith(request, permission)
+    expect(displayEndTime).toHaveBeenCalledWith(
+      request,
+      expect.objectContaining({
+        endDate: '2027-12-26T23:59:59.999Z'
+      })
+    )
   })
 
   it('returns the formatted licence start date', async () => {
