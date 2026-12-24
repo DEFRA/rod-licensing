@@ -1,4 +1,12 @@
 
+## v1.79.0-rc.13 (2026-12-24)
+
+#### :bug: Bug Fix
+* [#2555](https://github.com/DEFRA/rod-licensing/pull/2555) FIX - Use npm ci in dockerfiles ([@lailien3](https://github.com/lailien3))
+
+#### Committers: 1
+- laila ([@lailien3](https://github.com/lailien3))
+
 
 
 
