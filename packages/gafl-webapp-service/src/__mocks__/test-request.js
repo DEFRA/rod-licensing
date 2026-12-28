@@ -7,7 +7,7 @@
  */
 export const mockPage = ({ payload = { test: 'payload' }, permissions = [] }) => ({
   get: jest.fn(() => ({ permissions })),
-  getCurrentPermission: jest.fn(() => ({ payload }) )
+  getCurrentPermission: jest.fn(() => ({ payload }))
 })
 
 /**
@@ -15,8 +15,8 @@ export const mockPage = ({ payload = { test: 'payload' }, permissions = [] }) =>
  * @param status
  * @returns {{getCurrentPermission: jest.Mock<any, []>, get: jest.Mock<any, any>}}
  */
-export const mockStatus = ( status= {}) => ({
-  getCurrentPermission: jest.fn(() => (status) ),
+export const mockStatus = (status = {}) => ({
+  getCurrentPermission: jest.fn(() => status),
   get: jest.fn()
 })
 
@@ -29,9 +29,9 @@ export const mockStatus = ( status= {}) => ({
  *   setCurrentPermission: jest.Mock<any, any>
  *   }}
  */
-export const mockTransaction = ( transactionPermission = { licenceLength: '12M', licensee: {} } ) => ({
+export const mockTransaction = (transactionPermission = { licenceLength: '12M', licensee: {} }) => ({
   get: jest.fn(),
-  getCurrentPermission: jest.fn(() => (transactionPermission)),
+  getCurrentPermission: jest.fn(() => transactionPermission),
   setCurrentPermission: jest.fn()
 })
 
@@ -41,9 +41,9 @@ export const mockTransaction = ( transactionPermission = { licenceLength: '12M',
  * @returns {{set: jest.Mock<any, any>, get: jest.Mock<{permissions: {}}, []>}}
  */
 
-export const mockExistingPermissions = ( permissions = {}) => ({
+export const mockExistingPermissions = (permissions = {}) => ({
   set: jest.fn(),
-  get: jest.fn(() => ({ permissions }) )
+  get: jest.fn(() => ({ permissions }))
 })
 
 /**

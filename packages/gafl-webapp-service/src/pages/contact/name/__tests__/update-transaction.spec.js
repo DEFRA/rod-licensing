@@ -17,7 +17,7 @@ describe('name - updateTransaction', () => {
     beforeEach(async () => {
       spy = jest.spyOn(permissions, 'updateExistingPermissions')
       transaction = mockTransaction()
-      page = mockPage({payload: VALID_PAYLOAD, permissions: [ { [NAME.page]: { payload: VALID_PAYLOAD }} ] })
+      page = mockPage({ payload: VALID_PAYLOAD, permissions: [{ [NAME.page]: { payload: VALID_PAYLOAD } }] })
       request = mockRequest({ page, transaction })
       await updateTransaction(request)
     })
@@ -32,7 +32,7 @@ describe('name - updateTransaction', () => {
 
     it('sets the name on the current permission', async () => {
       const [[permission]] = transaction.setCurrentPermission.mock.calls
-      expect(permission.licensee).toMatchObject({firstName: 'John', lastName: 'Smith'})
+      expect(permission.licensee).toMatchObject({ firstName: 'John', lastName: 'Smith' })
     })
 
     it('does not call updateExistingPermissions', async () => {
