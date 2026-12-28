@@ -32,7 +32,7 @@ export default async request => {
 
   // Write the permission down
   await request.cache().helpers.transaction.setCurrentPermission(permission)
-  if (status.fromSummary && permission.licenceLength === '12M') {
+  if (status?.fromSummary && permission.licenceLength === '12M') {
     await updateExistingPermissions(request, permission.licensee)
   }
 }
