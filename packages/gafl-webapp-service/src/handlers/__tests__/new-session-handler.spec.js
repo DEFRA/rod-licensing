@@ -1,8 +1,5 @@
 import newSessionHandler from '../new-session-handler.js'
 import { CONTROLLER } from '../../uri.js'
-import { initialiseAnalyticsSessionData } from '../../processors/analytics.js'
-
-jest.mock('../../processors/analytics.js')
 
 describe('New session handler', () => {
   const getMockRequest = mockStatus => ({
@@ -18,15 +15,6 @@ describe('New session handler', () => {
 
   const getRequestToolkit = () => ({
     redirectWithLanguageCode: jest.fn()
-  })
-
-  it('calls initialiseAnalyticsSessionData with the correct arguments', async () => {
-    const mockCacheStatus = Symbol('mockCacheStatus')
-    const mockRequest = getMockRequest(mockCacheStatus)
-    const mockRequestToolkit = getRequestToolkit()
-
-    await newSessionHandler(mockRequest, mockRequestToolkit)
-    expect(initialiseAnalyticsSessionData).toHaveBeenCalledWith(mockRequest, mockCacheStatus)
   })
 
   it('redirects to the controller uri', async () => {

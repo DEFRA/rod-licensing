@@ -18,7 +18,6 @@ import {
   COOKIES,
   NEW_PRICES
 } from '../uri.js'
-import { initialiseAnalyticsSessionData } from '../processors/analytics.js'
 
 const debug = db('webapp:session-manager')
 
@@ -117,11 +116,8 @@ const sessionManager = sessionCookieName => async (request, h) => {
      * if these pages are refreshed after being dormant for a long period. This can typically happen on mobile
      * devices where a browser is woken up.
      */
-    if (initialized) {
-      await initialiseAnalyticsSessionData(request)
-      if (!includesRegex(request.path, startProtectionExemptSet)) {
-        return h.redirectWithLanguageCode(CONTROLLER.uri).takeover()
-      }
+    if (initialized && !includesRegex(request.path, startProtectionExemptSet)) {
+      return h.redirectWithLanguageCode(CONTROLLER.uri).takeover()
     }
   }
 
