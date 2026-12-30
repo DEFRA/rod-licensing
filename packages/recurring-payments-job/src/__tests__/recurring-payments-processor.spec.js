@@ -1247,7 +1247,11 @@ describe('recurring-payments-processor', () => {
           {
             status: 200,
             reference: 'test-agreement-id',
-            json: getJSONImplementation({ payment_id: 'pay-1', created_date: '2025-01-01T00:00:00.000Z', agreement_id: 'test-agreement-id' })
+            json: getJSONImplementation({
+              payment_id: 'pay-1',
+              created_date: '2025-01-01T00:00:00.000Z',
+              agreement_id: 'test-agreement-id'
+            })
           }
         ],
         statusResponses: [{ status: 200, reference: 'pay-1', json: getJSONImplementation(getPaymentStatusSuccess()) }]
@@ -1284,9 +1288,7 @@ describe('recurring-payments-processor', () => {
       jest.spyOn(console, 'log').mockImplementation(jest.fn())
       jest.spyOn(console, 'warn').mockImplementation(jest.fn())
       jest.spyOn(console, 'error').mockImplementation(jest.fn())
-      salesApi.getDueRecurringPayments.mockResolvedValueOnce([
-        getMockDueRecurringPayment({ id: 'rcp-2', agreementId: 'agreement-2' })
-      ])
+      salesApi.getDueRecurringPayments.mockResolvedValueOnce([getMockDueRecurringPayment({ id: 'rcp-2', agreementId: 'agreement-2' })])
       salesApi.preparePermissionDataForRenewal.mockRejectedValueOnce(new Error('could not prepare'))
       mockBatchers()
 
