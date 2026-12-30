@@ -28,7 +28,7 @@ describe('contact > address > select > result-function', () => {
       ['12M licence, no existing permissions', '12M', [], ShowDigitalLicencePages.NO],
       ['12M licence, existing permission', '12M', [1], ShowDigitalLicencePages.INTERRUPT],
       ['non-12M licence, existing permission', '8D', [1], ShowDigitalLicencePages.NO]
-    ])('should return the correct result for: %s', async (title, licenceLength, permissions, expected) => {
+    ])('should return the correct result for: %s', async (_d, licenceLength, permissions, expected) => {
       const request = getMockRequest({
         permissions: { permissions },
         transactionPermission: { licenceLength }

@@ -44,7 +44,7 @@ describe('date-of-birth > result-function', () => {
     it.each([
       ['12M licence and no existing permissions', '12M', []],
       ['8D licence and existing permissions', '8D', [1]]
-    ])('should return no licence required for: %s', async (title, licenceLength, permissions) => {
+    ])('should return no licence required for: %s', async (_d, licenceLength, permissions) => {
       const request = mockRequest({
         existingPermissions: mockExistingPermissions(permissions),
         transaction: mockTransaction({ licenceLength, licensee: { noLicenceRequired: true } }),
