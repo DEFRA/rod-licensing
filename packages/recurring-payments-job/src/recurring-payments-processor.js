@@ -2,6 +2,7 @@ import moment from 'moment-timezone'
 import { PAYMENT_STATUS, SERVICE_LOCAL_TIME, PAYMENT_JOURNAL_STATUS_CODES } from '@defra-fish/business-rules-lib'
 import { salesApi, airbrake, HTTPRequestBatcher } from '@defra-fish/connectors-lib'
 import { queueRecurringPayment, isGovPayUp, queueRecurringPaymentStatusCheck } from './services/govuk-pay-service.js'
+import { retryOnTimeout } from './services/retry.js'
 import db from 'debug'
 
 const debug = db('recurring-payments:processor')
@@ -46,19 +47,36 @@ const processRecurringPayments = async () => {
   const date = new Date().toISOString().split('T')[0]
   const dueRCPayments = await fetchDueRecurringPayments(date)
   if (dueRCPayments.length === 0) {
+    logSummary(dueRCPayments, 0, [])
     return
   }
 
-  const requestedPayments = await requestPayments(dueRCPayments)
+  const { attemptedCount, requestedPayments } = await requestPayments(dueRCPayments)
   const payments = pairDuePaymentsWithRequestedPayments(dueRCPayments, requestedPayments)
 
   await new Promise(resolve => setTimeout(resolve, PAYMENT_STATUS_DELAY))
-  await checkPaymentStatuses(payments)
+  const succeededIds = await checkPaymentStatuses(payments)
+
+  logSummary(dueRCPayments, attemptedCount, succeededIds)
+}
+
+const logSummary = (dueRCPayments, attemptedCount, succeededIds) => {
+  const failedPayments = dueRCPayments.filter(({ entity }) => !succeededIds.includes(entity.id))
+  for (const { entity } of failedPayments) {
+    console.warn(`Payment not taken for recurring payment ${entity.id} (agreement ${entity.agreementId})`)
+  }
+  console.log(
+    'Recurring payments summary: expected %d, attempted %d, succeeded %d, failed %d',
+    dueRCPayments.length,
+    attemptedCount,
+    succeededIds.length,
+    failedPayments.length
+  )
 }
 
 const fetchDueRecurringPayments = async date => {
   try {
-    const duePayments = await salesApi.getDueRecurringPayments(date)
+    const duePayments = await retryOnTimeout('Fetching due recurring payments', () => salesApi.getDueRecurringPayments(date))
 
     debug('Recurring Payments found:', duePayments)
     return duePayments
@@ -113,7 +131,7 @@ const requestPayments = async dueRCPayments => {
     .filter(r => !!r.status && !isClientError(r.status) && !isServerError(r.status))
     .map(r => r.jsonValue)
 
-  return successfulPaymentPayloads
+  return { attemptedCount: paymentsToRequest.length, requestedPayments: successfulPaymentPayloads }
 }
 
 const createTransactions = async dueRCPayments =>
@@ -176,7 +194,9 @@ const processPaymentResponses = async (paymentsToRequest, batcher) => {
 }
 
 const processPermissionData = async (referenceNumber, recurringPayment) => {
-  const data = await salesApi.preparePermissionDataForRenewal(referenceNumber)
+  const data = await retryOnTimeout(`Preparing permission data for ${referenceNumber}`, () =>
+    salesApi.preparePermissionDataForRenewal(referenceNumber)
+  )
   const { countryCode, ...licenseeWithoutCountryCode } = data.licensee
   return {
     dataSource: 'Recurring Payment',
@@ -219,7 +239,8 @@ const preparePayment = (agreementId, transaction) => {
 
 const checkPaymentStatuses = async payments => {
   const batcher = await queuePaymentStatusChecks(payments)
-  await Promise.all(payments.map(p => processPaymentStatusCheck(p, batcher)))
+  const results = await Promise.all(payments.map(p => processPaymentStatusCheck(p, batcher)))
+  return results.filter(Boolean)
 }
 
 const processPaymentStatusCheck = async (payment, batcher) => {
@@ -231,7 +252,9 @@ const processPaymentStatusCheck = async (payment, batcher) => {
     debug(`Payment status for ${paymentStatusCheck.payment_id}: ${paymentStatusCheck.state.status}`)
 
     if (paymentStatus === PAYMENT_STATUS.Success) {
-      await handlePaymentStatusSuccess(paymentStatusCheck)
+      if (await handlePaymentStatusSuccess(paymentStatusCheck)) {
+        return payment.recurringPaymentId
+      }
     }
     if ([PAYMENT_STATUS.Failure, PAYMENT_STATUS.Error].includes(paymentStatus)) {
       await handlePaymentStatusFailure(payment, paymentStatus === PAYMENT_STATUS.Error)
@@ -243,6 +266,7 @@ const processPaymentStatusCheck = async (payment, batcher) => {
   } else {
     console.error(`Unexpected error fetching payment status for ${payment.paymentId}.`)
   }
+  return null
 }
 
 const queuePaymentStatusChecks = async payments => {
@@ -263,8 +287,10 @@ const queuePaymentStatusChecks = async payments => {
 const handlePaymentStatusSuccess = async paymentStatusCheck => {
   try {
     await salesApi.processRPResult(paymentStatusCheck.reference, paymentStatusCheck.payment_id, paymentStatusCheck.created_date)
+    return true
   } catch (err) {
     console.error(`Failed to process Recurring Payment for ${paymentStatusCheck.reference}`, err)
+    return false
   }
 }
 
