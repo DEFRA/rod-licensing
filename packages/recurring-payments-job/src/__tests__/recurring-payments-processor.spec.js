@@ -1218,6 +1218,86 @@ describe('recurring-payments-processor', () => {
     expect(salesApi.processRPResult).toHaveBeenCalledWith(mockTransactionId, mockPaymentId, mockPaymentCreatedDate)
   })
 
+  describe('retrying CRM timeouts', () => {
+    const serverError = Object.assign(new Error('timeout'), { status: 500 })
+
+    it('retries fetching due recurring payments when the call times out', async () => {
+      salesApi.getDueRecurringPayments.mockRejectedValueOnce(serverError).mockResolvedValueOnce([])
+
+      await execute()
+
+      expect(salesApi.getDueRecurringPayments).toHaveBeenCalledTimes(2)
+    })
+
+    it('retries preparing permission data and still requests the payment', async () => {
+      salesApi.getDueRecurringPayments.mockResolvedValueOnce([getMockDueRecurringPayment({ referenceNumber: 'ref-retry' })])
+      salesApi.preparePermissionDataForRenewal.mockRejectedValueOnce(serverError)
+
+      await execute()
+
+      expect(salesApi.preparePermissionDataForRenewal).toHaveBeenCalledTimes(2)
+      expect(salesApi.createTransaction).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('summary logging', () => {
+    const mockSuccessfulPayment = () => {
+      mockBatchers({
+        paymentResponses: [
+          {
+            status: 200,
+            reference: 'test-agreement-id',
+            json: getJSONImplementation({
+              payment_id: 'pay-1',
+              created_date: '2025-01-01T00:00:00.000Z',
+              agreement_id: 'test-agreement-id'
+            })
+          }
+        ],
+        statusResponses: [{ status: 200, reference: 'pay-1', json: getJSONImplementation(getPaymentStatusSuccess()) }]
+      })
+    }
+
+    it('logs zero counts when there are no due payments', async () => {
+      jest.spyOn(console, 'log').mockImplementation(jest.fn())
+
+      await execute()
+
+      expect(console.log).toHaveBeenCalledWith('Recurring payments summary: expected %d, attempted %d, succeeded %d, failed %d', 0, 0, 0, 0)
+    })
+
+    it('logs the expected, attempted, succeeded and failed counts', async () => {
+      jest.spyOn(console, 'log').mockImplementation(jest.fn())
+      jest.spyOn(console, 'warn').mockImplementation(jest.fn())
+      jest.spyOn(console, 'error').mockImplementation(jest.fn())
+      salesApi.getDueRecurringPayments.mockResolvedValueOnce([
+        getMockDueRecurringPayment({ id: 'rcp-1', agreementId: 'test-agreement-id' }),
+        getMockDueRecurringPayment({ id: 'rcp-2', agreementId: 'agreement-2' })
+      ])
+      salesApi.preparePermissionDataForRenewal
+        .mockResolvedValueOnce({ licensee: { countryCode: 'GB-ENG' } })
+        .mockRejectedValueOnce(new Error('could not prepare'))
+      mockSuccessfulPayment()
+
+      await execute()
+
+      expect(console.log).toHaveBeenCalledWith('Recurring payments summary: expected %d, attempted %d, succeeded %d, failed %d', 2, 1, 1, 1)
+    })
+
+    it('logs which recurring payment failed to have its payment taken', async () => {
+      jest.spyOn(console, 'log').mockImplementation(jest.fn())
+      jest.spyOn(console, 'warn').mockImplementation(jest.fn())
+      jest.spyOn(console, 'error').mockImplementation(jest.fn())
+      salesApi.getDueRecurringPayments.mockResolvedValueOnce([getMockDueRecurringPayment({ id: 'rcp-2', agreementId: 'agreement-2' })])
+      salesApi.preparePermissionDataForRenewal.mockRejectedValueOnce(new Error('could not prepare'))
+      mockBatchers()
+
+      await execute()
+
+      expect(console.warn).toHaveBeenCalledWith('Payment not taken for recurring payment rcp-2 (agreement agreement-2)')
+    })
+  })
+
   it("doesn't call processRPResult if payment status is not successful", async () => {
     const mockPaymentId = 'test-payment-id'
     salesApi.getDueRecurringPayments.mockResolvedValueOnce([getMockDueRecurringPayment()])
