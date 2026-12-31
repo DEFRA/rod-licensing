@@ -50,7 +50,7 @@
     "husky": "9.1.7",
     "jest": "27.5.1",
     "jest-circus": "27.5.1",
-    "lerna": "9.0.3",
+    "lerna": "10.1.3",
     "lerna-changelog": "2.2.0",
     "lerna-update-wizard": "1.1.1",
     "lint-staged": "11.2.6",
